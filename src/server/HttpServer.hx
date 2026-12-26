@@ -13,8 +13,7 @@ import js.node.http.ServerResponse;
 import js.node.stream.Readable.IReadable;
 import js.node.stream.Writable.IWritable;
 import js.node.url.URL;
-import json2object.ErrorUtils;
-import json2object.JsonParser;
+import server.JsonCodecs.SetupJson;
 import server.cache.Cache;
 import sys.FileSystem;
 
@@ -31,16 +30,9 @@ private abstract SystemError(Error) from Error to Error {
 private class HttpServerConfig {
 	public final dir:String;
 	public final customDir:Null<String> = null;
-	public final allowLocalRequests = false;
 	public final enableCORS = false;
 	public final enableProxy = false;
 	public final cache:Cache = null;
-}
-
-typedef SetupAdminRequest = {
-	name:String,
-	password:String,
-	passwordConfirmation:String,
 }
 
 class HttpServer {
@@ -89,8 +81,6 @@ class HttpServer {
 	final dir:String;
 	final customDir:String;
 	final hasCustomRes:Bool;
-	final allowedLocalFiles:Map<String, Bool> = [];
-	final allowLocalRequests:Bool;
 	final enableCORS:Bool;
 	final enableProxy:Bool;
 	final cache:Cache;
@@ -105,7 +95,6 @@ class HttpServer {
 		this.main = main;
 		dir = config.dir;
 		customDir = config.customDir;
-		allowLocalRequests = config.allowLocalRequests;
 		enableCORS = config.enableCORS;
 		enableProxy = config.enableProxy;
 		cache = config.cache;
@@ -181,17 +170,6 @@ class HttpServer {
 		var filePath = pathname == "/setup" ? '$dir/setup.html' : getPath(dir, pathname);
 		var ext = Path.extension(filePath).toLowerCase();
 		res.setHeader("content-type", getMimeType(ext));
-
-		if (isLocalRequest(req) || allowedLocalFiles[pathname]) {
-			if (isMediaExtension(ext) && serveMedia(req, res, pathname)) {
-				if (!allowedLocalFiles.exists(pathname)
-					&& allowedLocalFiles.count() >= MAX_LAST_CHUNKS) {
-					allowedLocalFiles.clear();
-				}
-				allowedLocalFiles[pathname] = true;
-				return;
-			}
-		}
 
 		if (!isChildOf(dir, filePath)) {
 			sendText(res, 403, "Error getting the file: No access.");
@@ -344,19 +322,15 @@ class HttpServer {
 				res.status(409).json({success: false, errors: []});
 				return;
 			}
-			final body = buffer.toString();
-			final jsonParser = new JsonParser<SetupAdminRequest>();
-			final jsonData = jsonParser.fromJson(body);
-			if (jsonData == null || jsonParser.errors.length > 0) {
-				if (jsonParser.errors.length > 0) {
-					trace(ErrorUtils.convertErrorArray(jsonParser.errors));
-				}
+			final jsonData = try {
+				SetupJson.parse(buffer.toString());
+			} catch (_) {
 				res.status(400).json({success: false, errors: []});
 				return;
 			}
-			final name = jsonData.name ?? "";
-			final password = jsonData.password ?? "";
-			final passwordConfirmation = jsonData.passwordConfirmation ?? "";
+			final name = jsonData.name;
+			final password = jsonData.password;
+			final passwordConfirmation = jsonData.passwordConfirmation;
 			final lang = getLang(req);
 			final errors:Array<{type:String, error:String}> = [];
 
@@ -529,13 +503,6 @@ class HttpServer {
 			final key = regExp.matched(1);
 			return Lang.get(lang, key);
 		});
-	}
-
-	function isLocalRequest(req:IncomingMessage):Bool {
-		return allowLocalRequests
-			&& req.socket.remoteAddress == req.socket.localAddress
-			&& req.headers["x-forwarded-for"] == null
-			&& req.headers["sec-fetch-site"] != "cross-site";
 	}
 
 	function readBody(

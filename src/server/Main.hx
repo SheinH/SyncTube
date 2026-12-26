@@ -15,6 +15,7 @@ import haxe.Timer;
 import haxe.crypto.Sha256;
 import js.Node.__dirname;
 import js.Node.process;
+import js.node.Buffer;
 import js.node.Crypto;
 import js.node.Http;
 import js.node.Https;
@@ -22,8 +23,7 @@ import js.node.http.IncomingMessage;
 import js.node.url.URL;
 import js.npm.ws.Server as WSServer;
 import js.npm.ws.WebSocket;
-import json2object.ErrorUtils;
-import json2object.JsonParser;
+import server.JsonCodecs.WsJson;
 import server.cache.Cache;
 import server.cache.CacheCallbacks;
 import sys.FileSystem;
@@ -65,9 +65,6 @@ class Main {
 	public final clients:Array<Client> = [];
 
 	final freeIds:Array<Int> = [];
-	#if !display
-	final wsEventParser = new JsonParser<WsEvent>();
-	#end
 	final consoleInput:ConsoleInput;
 	final cache:Cache;
 	final cacheDir:String;
@@ -160,7 +157,9 @@ class Main {
 		function preparePort():Void {
 			Utils.isPortFree(port, isFree -> {
 				if (!isFree && attempts > 0) {
-					trace('Warning: port $port is already in use. Changed to ${port + 1}');
+					if (!isNoState) {
+						trace('Warning: port $port is already in use. Changed to ${port + 1}');
+					}
 					attempts--;
 					port++;
 					preparePort();
@@ -190,23 +189,24 @@ class Main {
 		final port = getPort(protocol);
 		final colonPort = isDefaultPort() ? "" : ':$port';
 
-		trace('Local: $protocol://$localIp$colonPort');
-		if (config.localNetworkOnly) {
-			trace("Global network is disabled in config");
-		} else {
-			if (!isNoState) Utils.getGlobalIp(ip -> {
-				final isIp6 = ip.contains(":");
-				if (isIp6) ip = '[$ip]';
-				globalIp = ip;
-				trace('Global: $protocol://$globalIp$colonPort');
-			});
+		if (!isNoState) {
+			trace('Local: $protocol://$localIp$colonPort');
+			if (config.localNetworkOnly) {
+				trace("Global network is disabled in config");
+			} else {
+				Utils.getGlobalIp(ip -> {
+					final isIp6 = ip.contains(":");
+					if (isIp6) ip = '[$ip]';
+					globalIp = ip;
+					trace('Global: $protocol://$globalIp$colonPort');
+				});
+			}
 		}
 
 		final dir = '$rootDir/res';
 		final httpServer = new HttpServer(this, {
 			dir: dir,
 			customDir: '$userDir/res',
-			allowLocalRequests: config.localAdmins,
 			enableCORS: config.enableCORS,
 			enableProxy: config.enableProxy,
 			cache: cache,
@@ -429,12 +429,25 @@ class Main {
 	}
 
 	function clientIp(req:IncomingMessage):String {
-		if (config.allowProxyIps) {
+		final remote = req.socket.remoteAddress;
+		if (config.allowProxyIps && remote != null && HttpProxy.isPrivateHost(remote)) {
 			final forwarded:String = req.headers["x-forwarded-for"];
-			if (forwarded == null || forwarded.length == 0) return req.socket.remoteAddress;
-			return forwarded.split(",")[0].trim();
+			if (forwarded != null && forwarded.length > 0) {
+				final parts = forwarded.split(",");
+				var fallback:Null<String> = null;
+				var i = parts.length - 1;
+				while (i >= 0) {
+					final ip = parts[i].trim();
+					if (ip.length > 0) {
+						if (fallback == null) fallback = ip;
+						if (!HttpProxy.isPrivateHost(ip)) return ip;
+					}
+					i--;
+				}
+				if (fallback != null) return fallback;
+			}
 		}
-		return req.socket.remoteAddress;
+		return remote;
 	}
 
 	public function addAdmin(name:String, password:String):Void {
@@ -526,10 +539,8 @@ class Main {
 		final id = freeIds.length > 0 ? freeIds.shift() : clients.length;
 		final name = 'Guest ${id + 1}';
 		trace(Date.now().toString(), '$name connected ($ip)');
-		final isAdmin = config.localAdmins && req.socket.localAddress == ip;
 		final client = new Client(ws, req, id, name, 0);
 		client.uuid = uuid;
-		client.isAdmin = isAdmin;
 		clients.push(client);
 		ws.on("pong", () -> client.isAlive = true);
 		onMessage(client, {
@@ -542,13 +553,14 @@ class Main {
 		}
 
 		ws.on("message", (data:js.node.Buffer) -> {
-			final obj = wsEventParser.fromJson(data.toString());
-			if (wsEventParser.errors.length > 0 || noTypeObj(obj)) {
-				final line = 'Wrong request for type "${obj.type}":';
-				final errorLines = ErrorUtils.convertErrorArray(wsEventParser.errors);
-				final errors = '$line\n$errorLines';
-				trace(errors);
-				serverMessage(client, errors);
+			final obj = try {
+				WsJson.parse(data.toString());
+			} catch (_) {
+				serverMessage(client, "Invalid request");
+				return;
+			}
+			if (noTypeObj(obj)) {
+				serverMessage(client, 'Wrong request for type "${obj.type}"');
 				return;
 			}
 			onMessage(client, obj, false);
@@ -556,9 +568,8 @@ class Main {
 
 		ws.on("close", (code:Int, reason:Dynamic) -> {
 			trace(Date.now().toString(), 'Client ${client.name} socket closed (code $code)');
-			onMessage(client, {
-				type: Disconnected
-			}, true);
+			if (!clients.contains(client)) return;
+			onMessage(client, {type: Disconnected}, true);
 		});
 	}
 
@@ -610,14 +621,27 @@ class Main {
 		return js.Syntax.strictEq(Reflect.field(data, t), null);
 	}
 
+	function sanitizeEventForLog(data:WsEvent):WsEvent {
+		if (data.type != Login || data.login == null || data.login.passHash == null) return
+			data;
+		return {
+			type: data.type,
+			login: {
+				clientName: data.login.clientName,
+				clients: data.login.clients,
+				isUnknownClient: data.login.isUnknownClient,
+			}
+		};
+	}
+
 	function onMessage(client:Client, data:WsEvent, internal:Bool):Void {
 		logger.log({
 			clientName: client.name,
 			clientGroup: client.group.toInt(),
-			event: data,
+			event: sanitizeEventForLog(data),
 			time: Date.now().toString()
 		});
-		switch (data.type) {
+		switch data.type {
 			case Connected:
 				if (!internal) return;
 				emptyRoomCallbackTimer?.stop();
@@ -647,10 +671,9 @@ class Main {
 				sendClientListExcept(client);
 
 			case Disconnected:
-				if (!internal) return;
+				if (!internal || !clients.remove(client)) return;
 				trace(Date.now().toString(), 'Client ${client.name} disconnected');
 				Utils.sortedPush(freeIds, client.id);
-				clients.remove(client);
 				sendClientList();
 				if (client.isLeader) onLeaderDisconnected(client);
 				skipVotes.remove(client.name);
@@ -778,9 +801,12 @@ class Main {
 			case LoginError:
 			case Logout:
 				final oldName = client.name;
-				final id = clients.indexOf(client) + 1;
-				client.name = 'Guest $id';
+				final wasLeader = client.isLeader;
+				client.name = 'Guest ${client.id + 1}';
 				client.isUser = false;
+				client.isAdmin = false;
+				client.isLeader = false;
+				checkBan(client);
 				trace(Date.now().toString(), 'Client $oldName logout to ${client.name}');
 				send(client, {
 					type: data.type,
@@ -791,6 +817,7 @@ class Main {
 					}
 				});
 				sendClientListExcept(client);
+				if (wasLeader) broadcastLeaderChange("");
 
 			case Message:
 				if (!checkPermission(client, WriteChatPerm)) return;
@@ -1054,31 +1081,15 @@ class Main {
 					// setting other users as leaders with a set permission
 					if (!checkPermission(client, SetLeaderPerm)) return;
 				}
-				videoTimer.isServerPause = false;
 				cancelLeaderReturn();
 				clients.setLeader(clientName);
-				broadcast({
-					type: SetLeader,
-					setLeader: {
-						clientName: clientName
-					}
-				});
-				if (videoList.length == 0) return;
-				if (!clients.hasLeader()) {
-					if (videoTimer.isPaused()) videoTimer.play();
-					videoTimer.setRate(1);
-					broadcast({
-						type: Play,
-						play: {
-							time: videoTimer.getTime()
-						}
-					});
-				}
+				broadcastLeaderChange(clientName);
 
 			case PlayItem:
 				if (!checkPermission(client, ChangeOrderPerm)) return;
 				final pos = data.playItem.pos;
 				if (!videoList.hasItem(pos)) return;
+				if (pos != videoList.pos) skipVotes.resize(0);
 				if (videoTimer.getTime() > FLASHBACK_DIST) {
 					saveFlashbackTime(videoList.currentItem);
 				}
@@ -1129,6 +1140,7 @@ class Main {
 					}
 				}
 				videoTimer.stop();
+				skipVotes.resize(0);
 				videoList.clear();
 				broadcast(data);
 
@@ -1196,6 +1208,26 @@ class Main {
 		}
 	}
 
+	function broadcastLeaderChange(clientName:String):Void {
+		videoTimer.isServerPause = false;
+		broadcast({
+			type: SetLeader,
+			setLeader: {
+				clientName: clientName
+			}
+		});
+		if (clients.hasLeader()) return;
+		videoTimer.setRate(1);
+		if (videoList.length == 0 || !videoTimer.isStarted) return;
+		if (videoTimer.isPaused()) videoTimer.play();
+		broadcast({
+			type: Play,
+			play: {
+				time: videoTimer.getTime()
+			}
+		});
+	}
+
 	function clientList():Array<ClientData> {
 		return [
 			for (client in clients) client.getData()
@@ -1230,25 +1262,30 @@ class Main {
 	}
 
 	public function send(client:Client, data:WsEvent):Void {
-		client.ws.send(jsonStringify(data), null);
+		client.ws.send(WsJson.stringify(data), null);
 	}
 
 	public function sendByName(clientName:String, data:WsEvent):Void {
 		final client = clients.getByName(clientName) ?? return;
-		client.ws.send(jsonStringify(data), null);
+		send(client, data);
 	}
 
 	public function broadcast(data:WsEvent):Void {
-		final json = jsonStringify(data);
-		for (client in clients)
-			client.ws.send(json, null);
+		broadcastExcept(null, data);
 	}
 
-	public function broadcastExcept(skipped:Client, data:WsEvent):Void {
-		final json = jsonStringify(data);
+	public function broadcastExcept(skipped:Null<Client>, data:WsEvent):Void {
+		if (clients.length < 2) {
+			final client = clients[0] ?? return;
+			if (client != skipped) send(client, data);
+			return;
+		}
+		final bytes = Buffer.from(WsJson.stringify(data));
+		final options:WebSocketSendArgs = {binary: false};
 		for (client in clients) {
 			if (client == skipped) continue;
-			client.ws.send(json, null);
+			// hxnodejs-ws declares send() with connection options.
+			client.ws.send(bytes, cast options);
 		}
 	}
 
@@ -1352,6 +1389,7 @@ class Main {
 		final index = videoList.findIndex(i -> i.url == url);
 		if (index == -1) return;
 		if (videoList.getItem(index).isIncomplete != true) return;
+		if (index == videoList.pos) skipVotes.resize(0);
 		videoList.removeItem(index);
 		broadcast({
 			type: RemoveVideo,
@@ -1362,7 +1400,10 @@ class Main {
 	}
 
 	function checkPermission(client:Client, perm:Permission):Bool {
-		if (client.isBanned) checkBan(client);
+		if (client.isBanned) {
+			checkBan(client);
+			if (!client.isBanned) sendClientList();
+		}
 		final state = client.hasPermission(perm, config.permissions);
 		if (!state) {
 			serverMessage(client, 'accessError|$perm');
@@ -1375,6 +1416,8 @@ class Main {
 			client.isBanned = false;
 			return;
 		}
+		// log replay has no remote address
+		if (client.req == null) return;
 		final ip = clientIp(client.req);
 		final currentTime = Date.now().getTime();
 		for (ban in userList.bans.reversed()) {
@@ -1384,7 +1427,6 @@ class Main {
 			if (isOutdated) {
 				userList.bans.remove(ban);
 				trace('${client.name} ban removed');
-				sendClientList();
 			}
 			break;
 		}

@@ -89,12 +89,19 @@ class TestHttp extends Test {
 		server.onServerInited = () -> {
 			final baseUrl = 'http://${server.localIp}:${server.port}';
 
-			// 1. Sending "null" body to /setup must return 400 and not crash
-			rawRequest(baseUrl
-				+ "/setup", "POST", {"content-type": "application/json"}, "null", (res, body) -> {
+			// 1. Reject invalid requests before creating the first admin.
+			final fields = '"name":"admin","password":"secret","passwordConfirmation":"secret"';
+			final invalid = ['null', '{$fields,"extra":1}', '{$fields,"name":"other"}'];
+			var pending = invalid.length;
+			final headers = {"content-type": "application/json"};
+			for (raw in invalid) {
+				rawRequest(baseUrl + "/setup", "POST", headers, raw, (res, body) -> {
 					Assert.equals(400, res.statusCode);
 					final parsed:{success:Bool} = Json.parse(body);
 					Assert.isFalse(parsed.success);
+					Assert.isFalse(server.hasAdmins());
+					pending--;
+					if (pending > 0) return;
 
 					// 2. Sending invalid setup with complex Accept-Language header uses "ru"
 					final payload = Json.stringify({
@@ -142,6 +149,7 @@ class TestHttp extends Test {
 						}
 					);
 				});
+			}
 		};
 	}
 
@@ -307,38 +315,6 @@ class TestHttp extends Test {
 					async.done();
 				});
 		};
-	}
-
-	@:timeout(2000)
-	function testAllowedLocalFilesBoundedMemory(async:Async) {
-		final server = new Main({loadState: false});
-		final httpServer = new HttpServer(server, {
-			dir: '${server.rootDir}/res',
-			customDir: '${server.userDir}/res',
-			cache: server.cache,
-			allowLocalRequests: true
-		});
-
-		for (i in 0...HttpServer.MAX_LAST_CHUNKS) {
-			@:privateAccess httpServer.allowedLocalFiles['/file$i.mp4'] = true;
-		}
-		Assert.equals(HttpServer.MAX_LAST_CHUNKS,
-			@:privateAccess httpServer.allowedLocalFiles.count());
-
-		final tempFile = JsPath.resolve("temp_local_media.mp4");
-		Fs.writeFileSync(tempFile, Buffer.from("LOCAL_MEDIA"));
-
-		final testSrv = Http.createServer(httpServer.serveFiles);
-		testSrv.listen(0, "127.0.0.1", () -> {
-			final port:Int = (testSrv.address() : Dynamic).port;
-			rawRequest('http://127.0.0.1:$port$tempFile', "GET", {}, null, (res, _) -> {
-				Assert.equals(200, res.statusCode);
-				Assert.equals(1, @:privateAccess httpServer.allowedLocalFiles.count());
-				Assert.isTrue(@:privateAccess httpServer.allowedLocalFiles.exists(tempFile));
-				if (Fs.existsSync(tempFile)) Fs.unlinkSync(tempFile);
-				testSrv.close(() -> async.done());
-			});
-		});
 	}
 
 	function rawRequest(

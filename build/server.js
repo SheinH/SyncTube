@@ -55,7 +55,6 @@ Client.prototype = {
 	,getData: function() {
 		return { name : this.name, group : this.group};
 	}
-	,__class__: Client
 };
 var DateTools = function() { };
 DateTools.__name__ = true;
@@ -223,7 +222,6 @@ EReg.prototype = {
 		}
 		return buf_b;
 	}
-	,__class__: EReg
 };
 var HxOverrides = function() { };
 HxOverrides.__name__ = true;
@@ -287,2040 +285,6 @@ HxOverrides.remove = function(a,obj) {
 HxOverrides.now = function() {
 	return Date.now();
 };
-var json2object_reader_BaseParser = function(errors,putils,errorType) {
-	this.errors = errors;
-	this.putils = putils;
-	this.errorType = errorType;
-};
-json2object_reader_BaseParser.__name__ = true;
-json2object_reader_BaseParser.prototype = {
-	fromJson: function(jsonString,filename) {
-		if(filename == null) {
-			filename = "";
-		}
-		this.putils = new json2object_PositionUtils(jsonString);
-		this.errors = [];
-		try {
-			this.loadJson(new hxjsonast_Parser(jsonString,filename).doParse());
-		} catch( _g ) {
-			var _g1 = haxe_Exception.caught(_g).unwrap();
-			if(((_g1) instanceof hxjsonast_Error)) {
-				var e = _g1;
-				this.errors.push(json2object_Error.ParserError(e.message,this.putils.convertPosition(e.pos)));
-			} else {
-				throw _g;
-			}
-		}
-		return this.value;
-	}
-	,loadJson: function(json,variable) {
-		if(variable == null) {
-			variable = "";
-		}
-		var pos = this.putils.convertPosition(json.pos);
-		var _g = json.value;
-		switch(_g._hx_index) {
-		case 0:
-			this.loadJsonString(_g.s,pos,variable);
-			break;
-		case 1:
-			this.loadJsonNumber(_g.s,pos,variable);
-			break;
-		case 2:
-			this.loadJsonObject(_g.fields,pos,variable);
-			break;
-		case 3:
-			this.loadJsonArray(_g.values,pos,variable);
-			break;
-		case 4:
-			this.loadJsonBool(_g.b,pos,variable);
-			break;
-		case 5:
-			this.loadJsonNull(pos,variable);
-			break;
-		}
-		return this.value;
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.onIncorrectType(pos,variable);
-	}
-	,loadJsonString: function(s,pos,variable) {
-		this.onIncorrectType(pos,variable);
-	}
-	,loadString: function(s,pos,variable,validValues,defaultValue) {
-		if(validValues.indexOf(s) != -1) {
-			return s;
-		}
-		this.onIncorrectType(pos,variable);
-		return defaultValue;
-	}
-	,loadJsonNumber: function(f,pos,variable) {
-		this.onIncorrectType(pos,variable);
-	}
-	,loadJsonInt: function(f,pos,variable,value) {
-		if(Std.parseInt(f) != null && Std.parseInt(f) == parseFloat(f)) {
-			return Std.parseInt(f);
-		}
-		this.onIncorrectType(pos,variable);
-		return value;
-	}
-	,loadJsonFloat: function(f,pos,variable,value) {
-		if(Std.parseInt(f) != null) {
-			return parseFloat(f);
-		}
-		this.onIncorrectType(pos,variable);
-		return value;
-	}
-	,loadJsonBool: function(b,pos,variable) {
-		this.onIncorrectType(pos,variable);
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.onIncorrectType(pos,variable);
-	}
-	,loadJsonArrayValue: function(a,loadJsonFn,variable) {
-		var _g = [];
-		var _g1 = 0;
-		while(_g1 < a.length) {
-			var j = a[_g1++];
-			var tmp;
-			try {
-				tmp = loadJsonFn(j,variable);
-			} catch( _g2 ) {
-				var _g3 = haxe_Exception.caught(_g2).unwrap();
-				if(js_Boot.__instanceof(_g3,json2object_InternalError)) {
-					var e = _g3;
-					if(e != json2object_InternalError.ParsingThrow) {
-						throw haxe_Exception.thrown(e);
-					}
-					continue;
-				} else {
-					throw _g2;
-				}
-			}
-			_g.push(tmp);
-		}
-		return _g;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		this.onIncorrectType(pos,variable);
-	}
-	,loadObjectField: function(loadJsonFn,field,name,assigned,defaultValue,pos) {
-		try {
-			var ret = loadJsonFn(field.value,field.name);
-			this.mapSet(assigned,name,true);
-			return ret;
-		} catch( _g ) {
-			var _g1 = haxe_Exception.caught(_g).unwrap();
-			if(js_Boot.__instanceof(_g1,json2object_InternalError)) {
-				var e = _g1;
-				if(e != json2object_InternalError.ParsingThrow) {
-					throw haxe_Exception.thrown(e);
-				}
-			} else {
-				this.errors.push(json2object_Error.CustomFunctionException(_g1,pos));
-			}
-		}
-		return defaultValue;
-	}
-	,loadObjectFieldReflect: function(loadJsonFn,field,name,assigned,pos) {
-		try {
-			this.value[name] = loadJsonFn(field.value,field.name);
-			this.mapSet(assigned,name,true);
-		} catch( _g ) {
-			var _g1 = haxe_Exception.caught(_g).unwrap();
-			if(js_Boot.__instanceof(_g1,json2object_InternalError)) {
-				var e = _g1;
-				if(e != json2object_InternalError.ParsingThrow) {
-					throw haxe_Exception.thrown(e);
-				}
-			} else {
-				this.errors.push(json2object_Error.CustomFunctionException(_g1,pos));
-			}
-		}
-	}
-	,objectSetupAssign: function(assigned,keys,values) {
-		var _g = 0;
-		var _g1 = keys.length;
-		while(_g < _g1) {
-			var i = _g++;
-			this.mapSet(assigned,keys[i],values[i]);
-		}
-	}
-	,objectErrors: function(assigned,pos) {
-		var lastPos = this.putils.convertPosition(new hxjsonast_Position(pos.file,pos.max - 1,pos.max - 1));
-		var s_keys = Object.keys(assigned.h);
-		var s_length = s_keys.length;
-		var s_current = 0;
-		while(s_current < s_length) {
-			var s = s_keys[s_current++];
-			if(!assigned.h[s]) {
-				this.errors.push(json2object_Error.UninitializedVariable(s,lastPos));
-			}
-		}
-	}
-	,onIncorrectType: function(pos,variable) {
-		this.parsingThrow();
-	}
-	,parsingThrow: function() {
-		if(this.errorType != 0) {
-			throw haxe_Exception.thrown(json2object_InternalError.ParsingThrow);
-		}
-	}
-	,objectThrow: function(pos,variable) {
-		if(this.errorType == 2) {
-			throw haxe_Exception.thrown(json2object_InternalError.ParsingThrow);
-		}
-		if(this.errorType == 1) {
-			this.errors.push(json2object_Error.UninitializedVariable(variable,pos));
-		}
-	}
-	,mapSet: function(map,key,value) {
-		map.h[key] = value;
-	}
-	,__class__: json2object_reader_BaseParser
-};
-var JsonParser_$043b7de5ce8f024a03541dbc6c2ccc11 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$043b7de5ce8f024a03541dbc6c2ccc11.__name__ = true;
-JsonParser_$043b7de5ce8f024a03541dbc6c2ccc11.__super__ = json2object_reader_BaseParser;
-JsonParser_$043b7de5ce8f024a03541dbc6c2ccc11.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ name : String, group : Int }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["group","name"],[false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "group":
-				this.value.group = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"group",assigned,this.value.group,pos);
-				break;
-			case "name":
-				this.value.name = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"name",assigned,this.value.name,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { group : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), name : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$043b7de5ce8f024a03541dbc6c2ccc11
-});
-var JsonParser_$08065556836b0755d9c8e1550cf9f19c = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$08065556836b0755d9c8e1550cf9f19c.__name__ = true;
-JsonParser_$08065556836b0755d9c8e1550cf9f19c.__super__ = json2object_reader_BaseParser;
-JsonParser_$08065556836b0755d9c8e1550cf9f19c.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Float",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonNumber: function(f,pos,variable) {
-		this.value = this.loadJsonFloat(f,pos,variable,this.value);
-	}
-	,__class__: JsonParser_$08065556836b0755d9c8e1550cf9f19c
-});
-var JsonParser_$126814d365d277a375ef70de1963f53d = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$126814d365d277a375ef70de1963f53d.__name__ = true;
-JsonParser_$126814d365d277a375ef70de1963f53d.__super__ = json2object_reader_BaseParser;
-JsonParser_$126814d365d277a375ef70de1963f53d.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ clients : Array<ClientData> }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["clients"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "clients") {
-				this.value.clients = this.loadObjectField(($_=new JsonParser_$b3a4781c98609b64e4a870171c45561f(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clients",assigned,this.value.clients,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { clients : new JsonParser_$b3a4781c98609b64e4a870171c45561f([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$126814d365d277a375ef70de1963f53d
-});
-var JsonParser_$128275a4734b926daca1924fc6a200c7 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$128275a4734b926daca1924fc6a200c7.__name__ = true;
-JsonParser_$128275a4734b926daca1924fc6a200c7.__super__ = json2object_reader_BaseParser;
-JsonParser_$128275a4734b926daca1924fc6a200c7.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ ?passHash : Null<String>, ?isUnknownClient : Null<Bool>, ?clients : Null<Array<ClientData>>, clientName : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["clientName","clients","isUnknownClient","passHash"],[false,true,true,true]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "clientName":
-				this.value.clientName = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clientName",assigned,this.value.clientName,pos);
-				break;
-			case "clients":
-				this.value.clients = this.loadObjectField(($_=new JsonParser_$5a6d5e1c31f149294d2abd0cc01ec07d(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clients",assigned,this.value.clients,pos);
-				break;
-			case "isUnknownClient":
-				this.value.isUnknownClient = this.loadObjectField(($_=new JsonParser_$f55acea3678203c700715b781ad1ef0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"isUnknownClient",assigned,this.value.isUnknownClient,pos);
-				break;
-			case "passHash":
-				this.value.passHash = this.loadObjectField(($_=new JsonParser_$ddce6d3de223cb2759be5c48797abca5(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"passHash",assigned,this.value.passHash,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { clientName : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), clients : new JsonParser_$5a6d5e1c31f149294d2abd0cc01ec07d([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), isUnknownClient : new JsonParser_$f55acea3678203c700715b781ad1ef0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), passHash : new JsonParser_$ddce6d3de223cb2759be5c48797abca5([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$128275a4734b926daca1924fc6a200c7
-});
-var JsonParser_$1686a6c336b71b36d77354cea19a8b52 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-	this.value = 0;
-};
-JsonParser_$1686a6c336b71b36d77354cea19a8b52.__name__ = true;
-JsonParser_$1686a6c336b71b36d77354cea19a8b52.__super__ = json2object_reader_BaseParser;
-JsonParser_$1686a6c336b71b36d77354cea19a8b52.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Int",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNumber: function(f,pos,variable) {
-		this.value = this.loadJsonInt(f,pos,variable,this.value);
-	}
-	,__class__: JsonParser_$1686a6c336b71b36d77354cea19a8b52
-});
-var JsonParser_$17f62a9968afd16686d4888a98c34102 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$17f62a9968afd16686d4888a98c34102.__name__ = true;
-JsonParser_$17f62a9968afd16686d4888a98c34102.__super__ = json2object_reader_BaseParser;
-JsonParser_$17f62a9968afd16686d4888a98c34102.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ item : VideoItem, atEnd : Bool }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["atEnd","item"],[false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "atEnd":
-				this.value.atEnd = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"atEnd",assigned,this.value.atEnd,pos);
-				break;
-			case "item":
-				this.value.item = this.loadObjectField(($_=new JsonParser_$d89734267d6f665b411f49f013149267(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"item",assigned,this.value.item,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { atEnd : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), item : new JsonParser_$d89734267d6f665b411f49f013149267([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$17f62a9968afd16686d4888a98c34102
-});
-var JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-	this.value = 0;
-};
-JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b.__name__ = true;
-JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b.__super__ = json2object_reader_BaseParser;
-JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Float",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNumber: function(f,pos,variable) {
-		this.value = this.loadJsonFloat(f,pos,variable,this.value);
-	}
-	,__class__: JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b
-});
-var JsonParser_$237c3c85cf00342dfb7f01e6a6157d10 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$237c3c85cf00342dfb7f01e6a6157d10.__name__ = true;
-JsonParser_$237c3c85cf00342dfb7f01e6a6157d10.__super__ = json2object_reader_BaseParser;
-JsonParser_$237c3c85cf00342dfb7f01e6a6157d10.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.value = "RawType";
-		this.errors.push(json2object_Error.IncorrectType(variable,"PlayerType",pos));
-		this.objectThrow(pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonString: function(s,pos,variable) {
-		this.value = this.loadString(s,pos,variable,["RawType","YoutubeType","VkType","VimeoType","IframeType"],"RawType");
-	}
-	,__class__: JsonParser_$237c3c85cf00342dfb7f01e6a6157d10
-});
-var JsonParser_$269e3fee3d557ee1c48cb89bee0049dc = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$269e3fee3d557ee1c48cb89bee0049dc.__name__ = true;
-JsonParser_$269e3fee3d557ee1c48cb89bee0049dc.__super__ = json2object_reader_BaseParser;
-JsonParser_$269e3fee3d557ee1c48cb89bee0049dc.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<PlayerType>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$237c3c85cf00342dfb7f01e6a6157d10(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$269e3fee3d557ee1c48cb89bee0049dc
-});
-var JsonParser_$27118326006d3829667a400ad23d5d98 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$27118326006d3829667a400ad23d5d98.__name__ = true;
-JsonParser_$27118326006d3829667a400ad23d5d98.__super__ = json2object_reader_BaseParser;
-JsonParser_$27118326006d3829667a400ad23d5d98.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"String",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonString: function(s,pos,variable) {
-		this.value = s;
-	}
-	,__class__: JsonParser_$27118326006d3829667a400ad23d5d98
-});
-var JsonParser_$33c34d246ae14cf949ef186cb0e1d8eb = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$33c34d246ae14cf949ef186cb0e1d8eb.__name__ = true;
-JsonParser_$33c34d246ae14cf949ef186cb0e1d8eb.__super__ = json2object_reader_BaseParser;
-JsonParser_$33c34d246ae14cf949ef186cb0e1d8eb.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ text : String, clientName : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["clientName","text"],[false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "clientName":
-				this.value.clientName = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clientName",assigned,this.value.clientName,pos);
-				break;
-			case "text":
-				this.value.text = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"text",assigned,this.value.text,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { clientName : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), text : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$33c34d246ae14cf949ef186cb0e1d8eb
-});
-var JsonParser_$359929cb56fda98b8740cbc66ef083c4 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$359929cb56fda98b8740cbc66ef083c4.__name__ = true;
-JsonParser_$359929cb56fda98b8740cbc66ef083c4.__super__ = json2object_reader_BaseParser;
-JsonParser_$359929cb56fda98b8740cbc66ef083c4.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ rate : Float }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["rate"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "rate") {
-				this.value.rate = this.loadObjectField(($_=new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"rate",assigned,this.value.rate,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { rate : new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$359929cb56fda98b8740cbc66ef083c4
-});
-var JsonParser_$4152afa9599cfde83ddff5d84d1707c8 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$4152afa9599cfde83ddff5d84d1707c8.__name__ = true;
-JsonParser_$4152afa9599cfde83ddff5d84d1707c8.__super__ = json2object_reader_BaseParser;
-JsonParser_$4152afa9599cfde83ddff5d84d1707c8.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<Filter>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$d7778d0c64b6ba21494c97f77a66885a(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$4152afa9599cfde83ddff5d84d1707c8
-});
-var JsonParser_$4b72cd217167f3afa7ba448cbebefe3a = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$4b72cd217167f3afa7ba448cbebefe3a.__name__ = true;
-JsonParser_$4b72cd217167f3afa7ba448cbebefe3a.__super__ = json2object_reader_BaseParser;
-JsonParser_$4b72cd217167f3afa7ba448cbebefe3a.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ name : String, image : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["image","name"],[false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "image":
-				this.value.image = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"image",assigned,this.value.image,pos);
-				break;
-			case "name":
-				this.value.name = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"name",assigned,this.value.name,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { image : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), name : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$4b72cd217167f3afa7ba448cbebefe3a
-});
-var JsonParser_$4c2a8fe7eaf24721cc7a9f0175115bd4 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$4c2a8fe7eaf24721cc7a9f0175115bd4.__name__ = true;
-JsonParser_$4c2a8fe7eaf24721cc7a9f0175115bd4.__super__ = json2object_reader_BaseParser;
-JsonParser_$4c2a8fe7eaf24721cc7a9f0175115bd4.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ time : String, text : String, name : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["name","text","time"],[false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "name":
-				this.value.name = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"name",assigned,this.value.name,pos);
-				break;
-			case "text":
-				this.value.text = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"text",assigned,this.value.text,pos);
-				break;
-			case "time":
-				this.value.time = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"time",assigned,this.value.time,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { name : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), text : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), time : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$4c2a8fe7eaf24721cc7a9f0175115bd4
-});
-var JsonParser_$5696efcdbd81f0be9220dc4cfb255706 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$5696efcdbd81f0be9220dc4cfb255706.__name__ = true;
-JsonParser_$5696efcdbd81f0be9220dc4cfb255706.__super__ = json2object_reader_BaseParser;
-JsonParser_$5696efcdbd81f0be9220dc4cfb255706.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ pos : Int }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["pos"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "pos") {
-				this.value.pos = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"pos",assigned,this.value.pos,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { pos : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$5696efcdbd81f0be9220dc4cfb255706
-});
-var JsonParser_$5a6d5e1c31f149294d2abd0cc01ec07d = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$5a6d5e1c31f149294d2abd0cc01ec07d.__name__ = true;
-JsonParser_$5a6d5e1c31f149294d2abd0cc01ec07d.__super__ = json2object_reader_BaseParser;
-JsonParser_$5a6d5e1c31f149294d2abd0cc01ec07d.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<ClientData>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$043b7de5ce8f024a03541dbc6c2ccc11(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$5a6d5e1c31f149294d2abd0cc01ec07d
-});
-var JsonParser_$5f812affc76e9ba3f21130cdbd3b05d9 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$5f812affc76e9ba3f21130cdbd3b05d9.__name__ = true;
-JsonParser_$5f812affc76e9ba3f21130cdbd3b05d9.__super__ = json2object_reader_BaseParser;
-JsonParser_$5f812affc76e9ba3f21130cdbd3b05d9.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ ?updatePlaylist : Null<{ videoList : Array<VideoItem> }>, ?updateClients : Null<{ clients : Array<ClientData> }>, type : WsEventType, ?togglePlaylistLock : Null<{ isOpen : Bool }>, ?toggleItemType : Null<{ pos : Int, ?all : Null<Bool> }>, ?skipVideoStats : Null<{ voted : Int, total : Int, required : Int }>, ?skipVideo : Null<{ url : String }>, ?setTime : Null<{ time : Float }>, ?setRate : Null<{ rate : Float }>, ?setNextItem : Null<{ pos : Int }>, ?setLeader : Null<{ clientName : String }>, ?serverMessage : Null<{ textId : String }>, ?rewind : Null<{ time : Float }>, ?removeVideo : Null<{ url : String }>, ?progress : Null<{ ?url : Null<String>, type : ProgressType, ratio : Float, ?data : Null<String> }>, ?playItem : Null<{ pos : Int }>, ?play : Null<{ time : Float }>, ?pause : Null<{ time : Float }>, ?message : Null<{ text : String, clientName : String }>, ?logout : Null<{ oldClientName : String, clients : Array<ClientData>, clientName : String }>, ?login : Null<{ ?passHash : Null<String>, ?isUnknownClient : Null<Bool>, ?clients : Null<Array<ClientData>>, clientName : String }>, ?kickClient : Null<{ name : String }>, ?getTime : Null<GetTimeEvent>, ?dump : Null<{ data : String }>, ?connected : Null<{ videoList : Array<VideoItem>, uuid : String, playersCacheSupport : Array<PlayerType>, itemPos : Int, isUnknownClient : Bool, isPlaylistOpen : Bool, history : Array<Message>, globalIp : String, config : Config, clients : Array<ClientData>, clientName : String }>, ?banClient : Null<{ time : Float, name : String }>, ?addVideo : Null<{ item : VideoItem, atEnd : Bool }> }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["addVideo","banClient","connected","dump","getTime","kickClient","login","logout","message","pause","play","playItem","progress","removeVideo","rewind","serverMessage","setLeader","setNextItem","setRate","setTime","skipVideo","skipVideoStats","toggleItemType","togglePlaylistLock","type","updateClients","updatePlaylist"],[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,true,true]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "addVideo":
-				this.value.addVideo = this.loadObjectField(($_=new JsonParser_$17f62a9968afd16686d4888a98c34102(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"addVideo",assigned,this.value.addVideo,pos);
-				break;
-			case "banClient":
-				this.value.banClient = this.loadObjectField(($_=new JsonParser_$cceff829ad5e63207b6f78bebb03c69a(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"banClient",assigned,this.value.banClient,pos);
-				break;
-			case "connected":
-				this.value.connected = this.loadObjectField(($_=new JsonParser_$d011018d886fa55f8828ebb1e93413c3(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"connected",assigned,this.value.connected,pos);
-				break;
-			case "dump":
-				this.value.dump = this.loadObjectField(($_=new JsonParser_$dda5f87e2972892b16c7b833df96706a(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"dump",assigned,this.value.dump,pos);
-				break;
-			case "getTime":
-				this.value.getTime = this.loadObjectField(($_=new JsonParser_$feded5bdb427eb48f39e60029d5dca4a(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"getTime",assigned,this.value.getTime,pos);
-				break;
-			case "kickClient":
-				this.value.kickClient = this.loadObjectField(($_=new JsonParser_$b2777fc36a3f1c43a2ae7d80ba0572ca(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"kickClient",assigned,this.value.kickClient,pos);
-				break;
-			case "login":
-				this.value.login = this.loadObjectField(($_=new JsonParser_$128275a4734b926daca1924fc6a200c7(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"login",assigned,this.value.login,pos);
-				break;
-			case "logout":
-				this.value.logout = this.loadObjectField(($_=new JsonParser_$8d3a3702ec359ae3022bce905b75550b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"logout",assigned,this.value.logout,pos);
-				break;
-			case "message":
-				this.value.message = this.loadObjectField(($_=new JsonParser_$33c34d246ae14cf949ef186cb0e1d8eb(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"message",assigned,this.value.message,pos);
-				break;
-			case "pause":
-				this.value.pause = this.loadObjectField(($_=new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"pause",assigned,this.value.pause,pos);
-				break;
-			case "play":
-				this.value.play = this.loadObjectField(($_=new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"play",assigned,this.value.play,pos);
-				break;
-			case "playItem":
-				this.value.playItem = this.loadObjectField(($_=new JsonParser_$5696efcdbd81f0be9220dc4cfb255706(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"playItem",assigned,this.value.playItem,pos);
-				break;
-			case "progress":
-				this.value.progress = this.loadObjectField(($_=new JsonParser_$df6a9f7e332eb07b32b03fe169ced290(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"progress",assigned,this.value.progress,pos);
-				break;
-			case "removeVideo":
-				this.value.removeVideo = this.loadObjectField(($_=new JsonParser_$bf1400338ef221d86126b3ec267cf395(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"removeVideo",assigned,this.value.removeVideo,pos);
-				break;
-			case "rewind":
-				this.value.rewind = this.loadObjectField(($_=new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"rewind",assigned,this.value.rewind,pos);
-				break;
-			case "serverMessage":
-				this.value.serverMessage = this.loadObjectField(($_=new JsonParser_$d1c1e71f4452df068de6cecc104f6dd6(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"serverMessage",assigned,this.value.serverMessage,pos);
-				break;
-			case "setLeader":
-				this.value.setLeader = this.loadObjectField(($_=new JsonParser_$65985176838b1da92d970132a0cb6d58(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"setLeader",assigned,this.value.setLeader,pos);
-				break;
-			case "setNextItem":
-				this.value.setNextItem = this.loadObjectField(($_=new JsonParser_$5696efcdbd81f0be9220dc4cfb255706(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"setNextItem",assigned,this.value.setNextItem,pos);
-				break;
-			case "setRate":
-				this.value.setRate = this.loadObjectField(($_=new JsonParser_$359929cb56fda98b8740cbc66ef083c4(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"setRate",assigned,this.value.setRate,pos);
-				break;
-			case "setTime":
-				this.value.setTime = this.loadObjectField(($_=new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"setTime",assigned,this.value.setTime,pos);
-				break;
-			case "skipVideo":
-				this.value.skipVideo = this.loadObjectField(($_=new JsonParser_$bf1400338ef221d86126b3ec267cf395(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"skipVideo",assigned,this.value.skipVideo,pos);
-				break;
-			case "skipVideoStats":
-				this.value.skipVideoStats = this.loadObjectField(($_=new JsonParser_$bd8ec2f9337eacbdc88803aa17adf898(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"skipVideoStats",assigned,this.value.skipVideoStats,pos);
-				break;
-			case "toggleItemType":
-				this.value.toggleItemType = this.loadObjectField(($_=new JsonParser_$d5567c7dc98bd09ace00c5da6aea116a(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"toggleItemType",assigned,this.value.toggleItemType,pos);
-				break;
-			case "togglePlaylistLock":
-				this.value.togglePlaylistLock = this.loadObjectField(($_=new JsonParser_$e5a960b500232cc84a0caf718de13706(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"togglePlaylistLock",assigned,this.value.togglePlaylistLock,pos);
-				break;
-			case "type":
-				this.value.type = this.loadObjectField(($_=new JsonParser_$d8e5213783812cec0906ca233f0379dc(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"type",assigned,this.value.type,pos);
-				break;
-			case "updateClients":
-				this.value.updateClients = this.loadObjectField(($_=new JsonParser_$126814d365d277a375ef70de1963f53d(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"updateClients",assigned,this.value.updateClients,pos);
-				break;
-			case "updatePlaylist":
-				this.value.updatePlaylist = this.loadObjectField(($_=new JsonParser_$a82c17fc41c21179c58e1d406d2b20cd(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"updatePlaylist",assigned,this.value.updatePlaylist,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { addVideo : new JsonParser_$17f62a9968afd16686d4888a98c34102([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), banClient : new JsonParser_$cceff829ad5e63207b6f78bebb03c69a([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), connected : new JsonParser_$d011018d886fa55f8828ebb1e93413c3([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), dump : new JsonParser_$dda5f87e2972892b16c7b833df96706a([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), getTime : new JsonParser_$feded5bdb427eb48f39e60029d5dca4a([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), kickClient : new JsonParser_$b2777fc36a3f1c43a2ae7d80ba0572ca([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), login : new JsonParser_$128275a4734b926daca1924fc6a200c7([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), logout : new JsonParser_$8d3a3702ec359ae3022bce905b75550b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), message : new JsonParser_$33c34d246ae14cf949ef186cb0e1d8eb([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), pause : new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), play : new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), playItem : new JsonParser_$5696efcdbd81f0be9220dc4cfb255706([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), progress : new JsonParser_$df6a9f7e332eb07b32b03fe169ced290([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), removeVideo : new JsonParser_$bf1400338ef221d86126b3ec267cf395([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), rewind : new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), serverMessage : new JsonParser_$d1c1e71f4452df068de6cecc104f6dd6([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), setLeader : new JsonParser_$65985176838b1da92d970132a0cb6d58([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), setNextItem : new JsonParser_$5696efcdbd81f0be9220dc4cfb255706([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), setRate : new JsonParser_$359929cb56fda98b8740cbc66ef083c4([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), setTime : new JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), skipVideo : new JsonParser_$bf1400338ef221d86126b3ec267cf395([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), skipVideoStats : new JsonParser_$bd8ec2f9337eacbdc88803aa17adf898([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), toggleItemType : new JsonParser_$d5567c7dc98bd09ace00c5da6aea116a([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), togglePlaylistLock : new JsonParser_$e5a960b500232cc84a0caf718de13706([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), type : new JsonParser_$d8e5213783812cec0906ca233f0379dc([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), updateClients : new JsonParser_$126814d365d277a375ef70de1963f53d([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), updatePlaylist : new JsonParser_$a82c17fc41c21179c58e1d406d2b20cd([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$5f812affc76e9ba3f21130cdbd3b05d9
-});
-var JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162.__name__ = true;
-JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162.__super__ = json2object_reader_BaseParser;
-JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ time : Float }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["time"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "time") {
-				this.value.time = this.loadObjectField(($_=new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"time",assigned,this.value.time,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { time : new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$6340d11111c9ffddbd7ebb0d12d7c162
-});
-var JsonParser_$65985176838b1da92d970132a0cb6d58 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$65985176838b1da92d970132a0cb6d58.__name__ = true;
-JsonParser_$65985176838b1da92d970132a0cb6d58.__super__ = json2object_reader_BaseParser;
-JsonParser_$65985176838b1da92d970132a0cb6d58.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ clientName : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["clientName"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "clientName") {
-				this.value.clientName = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clientName",assigned,this.value.clientName,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { clientName : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$65985176838b1da92d970132a0cb6d58
-});
-var JsonParser_$65cb6553a71d34740bf81458b7243f94 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$65cb6553a71d34740bf81458b7243f94.__name__ = true;
-JsonParser_$65cb6553a71d34740bf81458b7243f94.__super__ = json2object_reader_BaseParser;
-JsonParser_$65cb6553a71d34740bf81458b7243f94.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<Permission>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$ed5dea09095f671b801bee34ea28a319(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$65cb6553a71d34740bf81458b7243f94
-});
-var JsonParser_$8d3a3702ec359ae3022bce905b75550b = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$8d3a3702ec359ae3022bce905b75550b.__name__ = true;
-JsonParser_$8d3a3702ec359ae3022bce905b75550b.__super__ = json2object_reader_BaseParser;
-JsonParser_$8d3a3702ec359ae3022bce905b75550b.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ oldClientName : String, clients : Array<ClientData>, clientName : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["clientName","clients","oldClientName"],[false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "clientName":
-				this.value.clientName = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clientName",assigned,this.value.clientName,pos);
-				break;
-			case "clients":
-				this.value.clients = this.loadObjectField(($_=new JsonParser_$b3a4781c98609b64e4a870171c45561f(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clients",assigned,this.value.clients,pos);
-				break;
-			case "oldClientName":
-				this.value.oldClientName = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"oldClientName",assigned,this.value.oldClientName,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { clientName : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), clients : new JsonParser_$b3a4781c98609b64e4a870171c45561f([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), oldClientName : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$8d3a3702ec359ae3022bce905b75550b
-});
-var JsonParser_$a82c17fc41c21179c58e1d406d2b20cd = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$a82c17fc41c21179c58e1d406d2b20cd.__name__ = true;
-JsonParser_$a82c17fc41c21179c58e1d406d2b20cd.__super__ = json2object_reader_BaseParser;
-JsonParser_$a82c17fc41c21179c58e1d406d2b20cd.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ videoList : Array<VideoItem> }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["videoList"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "videoList") {
-				this.value.videoList = this.loadObjectField(($_=new JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"videoList",assigned,this.value.videoList,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { videoList : new JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$a82c17fc41c21179c58e1d406d2b20cd
-});
-var JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c.__name__ = true;
-JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c.__super__ = json2object_reader_BaseParser;
-JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<VideoItem>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$d89734267d6f665b411f49f013149267(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c
-});
-var JsonParser_$b228e2c506a1d2b95c8332e07c38b0f2 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$b228e2c506a1d2b95c8332e07c38b0f2.__name__ = true;
-JsonParser_$b228e2c506a1d2b95c8332e07c38b0f2.__super__ = json2object_reader_BaseParser;
-JsonParser_$b228e2c506a1d2b95c8332e07c38b0f2.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<Emote>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$4b72cd217167f3afa7ba448cbebefe3a(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$b228e2c506a1d2b95c8332e07c38b0f2
-});
-var JsonParser_$b2777fc36a3f1c43a2ae7d80ba0572ca = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$b2777fc36a3f1c43a2ae7d80ba0572ca.__name__ = true;
-JsonParser_$b2777fc36a3f1c43a2ae7d80ba0572ca.__super__ = json2object_reader_BaseParser;
-JsonParser_$b2777fc36a3f1c43a2ae7d80ba0572ca.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ name : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["name"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "name") {
-				this.value.name = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"name",assigned,this.value.name,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { name : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$b2777fc36a3f1c43a2ae7d80ba0572ca
-});
-var JsonParser_$b3a4781c98609b64e4a870171c45561f = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$b3a4781c98609b64e4a870171c45561f.__name__ = true;
-JsonParser_$b3a4781c98609b64e4a870171c45561f.__super__ = json2object_reader_BaseParser;
-JsonParser_$b3a4781c98609b64e4a870171c45561f.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<ClientData>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$043b7de5ce8f024a03541dbc6c2ccc11(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$b3a4781c98609b64e4a870171c45561f
-});
-var JsonParser_$bd8ec2f9337eacbdc88803aa17adf898 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$bd8ec2f9337eacbdc88803aa17adf898.__name__ = true;
-JsonParser_$bd8ec2f9337eacbdc88803aa17adf898.__super__ = json2object_reader_BaseParser;
-JsonParser_$bd8ec2f9337eacbdc88803aa17adf898.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ voted : Int, total : Int, required : Int }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["required","total","voted"],[false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "required":
-				this.value.required = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"required",assigned,this.value.required,pos);
-				break;
-			case "total":
-				this.value.total = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"total",assigned,this.value.total,pos);
-				break;
-			case "voted":
-				this.value.voted = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"voted",assigned,this.value.voted,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { required : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), total : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), voted : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$bd8ec2f9337eacbdc88803aa17adf898
-});
-var JsonParser_$bf1400338ef221d86126b3ec267cf395 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$bf1400338ef221d86126b3ec267cf395.__name__ = true;
-JsonParser_$bf1400338ef221d86126b3ec267cf395.__super__ = json2object_reader_BaseParser;
-JsonParser_$bf1400338ef221d86126b3ec267cf395.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ url : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["url"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "url") {
-				this.value.url = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"url",assigned,this.value.url,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { url : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$bf1400338ef221d86126b3ec267cf395
-});
-var JsonParser_$c26f15e86e3de4c398a8273272aba034 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-	this.value = false;
-};
-JsonParser_$c26f15e86e3de4c398a8273272aba034.__name__ = true;
-JsonParser_$c26f15e86e3de4c398a8273272aba034.__super__ = json2object_reader_BaseParser;
-JsonParser_$c26f15e86e3de4c398a8273272aba034.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Bool",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonBool: function(b,pos,variable) {
-		this.value = b;
-	}
-	,__class__: JsonParser_$c26f15e86e3de4c398a8273272aba034
-});
-var JsonParser_$cceff829ad5e63207b6f78bebb03c69a = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$cceff829ad5e63207b6f78bebb03c69a.__name__ = true;
-JsonParser_$cceff829ad5e63207b6f78bebb03c69a.__super__ = json2object_reader_BaseParser;
-JsonParser_$cceff829ad5e63207b6f78bebb03c69a.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ time : Float, name : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["name","time"],[false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "name":
-				this.value.name = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"name",assigned,this.value.name,pos);
-				break;
-			case "time":
-				this.value.time = this.loadObjectField(($_=new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"time",assigned,this.value.time,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { name : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), time : new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$cceff829ad5e63207b6f78bebb03c69a
-});
-var JsonParser_$d011018d886fa55f8828ebb1e93413c3 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d011018d886fa55f8828ebb1e93413c3.__name__ = true;
-JsonParser_$d011018d886fa55f8828ebb1e93413c3.__super__ = json2object_reader_BaseParser;
-JsonParser_$d011018d886fa55f8828ebb1e93413c3.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ videoList : Array<VideoItem>, uuid : String, playersCacheSupport : Array<PlayerType>, itemPos : Int, isUnknownClient : Bool, isPlaylistOpen : Bool, history : Array<Message>, globalIp : String, config : Config, clients : Array<ClientData>, clientName : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["clientName","clients","config","globalIp","history","isPlaylistOpen","isUnknownClient","itemPos","playersCacheSupport","uuid","videoList"],[false,false,false,false,false,false,false,false,false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "clientName":
-				this.value.clientName = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clientName",assigned,this.value.clientName,pos);
-				break;
-			case "clients":
-				this.value.clients = this.loadObjectField(($_=new JsonParser_$b3a4781c98609b64e4a870171c45561f(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"clients",assigned,this.value.clients,pos);
-				break;
-			case "config":
-				this.value.config = this.loadObjectField(($_=new JsonParser_$fa535ffb25e1fd20341652f9be21e06e(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"config",assigned,this.value.config,pos);
-				break;
-			case "globalIp":
-				this.value.globalIp = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"globalIp",assigned,this.value.globalIp,pos);
-				break;
-			case "history":
-				this.value.history = this.loadObjectField(($_=new JsonParser_$d853ed77ba06d4925d9511d45b7002f6(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"history",assigned,this.value.history,pos);
-				break;
-			case "isPlaylistOpen":
-				this.value.isPlaylistOpen = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"isPlaylistOpen",assigned,this.value.isPlaylistOpen,pos);
-				break;
-			case "isUnknownClient":
-				this.value.isUnknownClient = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"isUnknownClient",assigned,this.value.isUnknownClient,pos);
-				break;
-			case "itemPos":
-				this.value.itemPos = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"itemPos",assigned,this.value.itemPos,pos);
-				break;
-			case "playersCacheSupport":
-				this.value.playersCacheSupport = this.loadObjectField(($_=new JsonParser_$269e3fee3d557ee1c48cb89bee0049dc(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"playersCacheSupport",assigned,this.value.playersCacheSupport,pos);
-				break;
-			case "uuid":
-				this.value.uuid = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"uuid",assigned,this.value.uuid,pos);
-				break;
-			case "videoList":
-				this.value.videoList = this.loadObjectField(($_=new JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"videoList",assigned,this.value.videoList,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { clientName : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), clients : new JsonParser_$b3a4781c98609b64e4a870171c45561f([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), config : new JsonParser_$fa535ffb25e1fd20341652f9be21e06e([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), globalIp : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), history : new JsonParser_$d853ed77ba06d4925d9511d45b7002f6([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), isPlaylistOpen : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), isUnknownClient : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), itemPos : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), playersCacheSupport : new JsonParser_$269e3fee3d557ee1c48cb89bee0049dc([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), uuid : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), videoList : new JsonParser_$acbf8fc6181cc1dcb443a91fcea5cf0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$d011018d886fa55f8828ebb1e93413c3
-});
-var JsonParser_$d08ccf52b4cdd08e41cfb99ec42e0b29 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d08ccf52b4cdd08e41cfb99ec42e0b29.__name__ = true;
-JsonParser_$d08ccf52b4cdd08e41cfb99ec42e0b29.__super__ = json2object_reader_BaseParser;
-JsonParser_$d08ccf52b4cdd08e41cfb99ec42e0b29.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ user : Array<Permission>, leader : Array<Permission>, guest : Array<Permission>, banned : Array<Permission>, admin : Array<Permission> }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["admin","banned","guest","leader","user"],[false,false,false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "admin":
-				this.value.admin = this.loadObjectField(($_=new JsonParser_$65cb6553a71d34740bf81458b7243f94(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"admin",assigned,this.value.admin,pos);
-				break;
-			case "banned":
-				this.value.banned = this.loadObjectField(($_=new JsonParser_$65cb6553a71d34740bf81458b7243f94(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"banned",assigned,this.value.banned,pos);
-				break;
-			case "guest":
-				this.value.guest = this.loadObjectField(($_=new JsonParser_$65cb6553a71d34740bf81458b7243f94(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"guest",assigned,this.value.guest,pos);
-				break;
-			case "leader":
-				this.value.leader = this.loadObjectField(($_=new JsonParser_$65cb6553a71d34740bf81458b7243f94(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"leader",assigned,this.value.leader,pos);
-				break;
-			case "user":
-				this.value.user = this.loadObjectField(($_=new JsonParser_$65cb6553a71d34740bf81458b7243f94(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"user",assigned,this.value.user,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { admin : new JsonParser_$65cb6553a71d34740bf81458b7243f94([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), banned : new JsonParser_$65cb6553a71d34740bf81458b7243f94([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), guest : new JsonParser_$65cb6553a71d34740bf81458b7243f94([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), leader : new JsonParser_$65cb6553a71d34740bf81458b7243f94([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), user : new JsonParser_$65cb6553a71d34740bf81458b7243f94([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$d08ccf52b4cdd08e41cfb99ec42e0b29
-});
-var JsonParser_$d1c1e71f4452df068de6cecc104f6dd6 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d1c1e71f4452df068de6cecc104f6dd6.__name__ = true;
-JsonParser_$d1c1e71f4452df068de6cecc104f6dd6.__super__ = json2object_reader_BaseParser;
-JsonParser_$d1c1e71f4452df068de6cecc104f6dd6.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ textId : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["textId"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "textId") {
-				this.value.textId = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"textId",assigned,this.value.textId,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { textId : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$d1c1e71f4452df068de6cecc104f6dd6
-});
-var JsonParser_$d5567c7dc98bd09ace00c5da6aea116a = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d5567c7dc98bd09ace00c5da6aea116a.__name__ = true;
-JsonParser_$d5567c7dc98bd09ace00c5da6aea116a.__super__ = json2object_reader_BaseParser;
-JsonParser_$d5567c7dc98bd09ace00c5da6aea116a.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ pos : Int, ?all : Null<Bool> }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["all","pos"],[true,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "all":
-				this.value.all = this.loadObjectField(($_=new JsonParser_$f55acea3678203c700715b781ad1ef0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"all",assigned,this.value.all,pos);
-				break;
-			case "pos":
-				this.value.pos = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"pos",assigned,this.value.pos,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { all : new JsonParser_$f55acea3678203c700715b781ad1ef0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), pos : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$d5567c7dc98bd09ace00c5da6aea116a
-});
-var JsonParser_$d7778d0c64b6ba21494c97f77a66885a = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d7778d0c64b6ba21494c97f77a66885a.__name__ = true;
-JsonParser_$d7778d0c64b6ba21494c97f77a66885a.__super__ = json2object_reader_BaseParser;
-JsonParser_$d7778d0c64b6ba21494c97f77a66885a.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ replace : String, regex : String, name : String, flags : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["flags","name","regex","replace"],[false,false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "flags":
-				this.value.flags = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"flags",assigned,this.value.flags,pos);
-				break;
-			case "name":
-				this.value.name = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"name",assigned,this.value.name,pos);
-				break;
-			case "regex":
-				this.value.regex = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"regex",assigned,this.value.regex,pos);
-				break;
-			case "replace":
-				this.value.replace = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"replace",assigned,this.value.replace,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { flags : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), name : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), regex : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), replace : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$d7778d0c64b6ba21494c97f77a66885a
-});
-var JsonParser_$d853ed77ba06d4925d9511d45b7002f6 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d853ed77ba06d4925d9511d45b7002f6.__name__ = true;
-JsonParser_$d853ed77ba06d4925d9511d45b7002f6.__super__ = json2object_reader_BaseParser;
-JsonParser_$d853ed77ba06d4925d9511d45b7002f6.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Array<Message>",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonArray: function(a,pos,variable) {
-		this.value = this.loadJsonArrayValue(a,($_=new JsonParser_$4c2a8fe7eaf24721cc7a9f0175115bd4(this.errors,this.putils,2),$bind($_,$_.loadJson)),variable);
-	}
-	,__class__: JsonParser_$d853ed77ba06d4925d9511d45b7002f6
-});
-var JsonParser_$d89734267d6f665b411f49f013149267 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d89734267d6f665b411f49f013149267.__name__ = true;
-JsonParser_$d89734267d6f665b411f49f013149267.__super__ = json2object_reader_BaseParser;
-JsonParser_$d89734267d6f665b411f49f013149267.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ ?voiceOverTrack : Null<String>, url : String, title : String, ?subs : Null<String>, playerType : PlayerType, isTemp : Bool, ?isIncomplete : Null<Bool>, duration : Float, doCache : Bool, author : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["author","doCache","duration","isIncomplete","isTemp","playerType","subs","title","url","voiceOverTrack"],[false,false,false,true,false,false,true,false,false,true]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "author":
-				this.value.author = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"author",assigned,this.value.author,pos);
-				break;
-			case "doCache":
-				this.value.doCache = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"doCache",assigned,this.value.doCache,pos);
-				break;
-			case "duration":
-				this.value.duration = this.loadObjectField(($_=new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"duration",assigned,this.value.duration,pos);
-				break;
-			case "isIncomplete":
-				this.value.isIncomplete = this.loadObjectField(($_=new JsonParser_$f55acea3678203c700715b781ad1ef0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"isIncomplete",assigned,this.value.isIncomplete,pos);
-				break;
-			case "isTemp":
-				this.value.isTemp = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"isTemp",assigned,this.value.isTemp,pos);
-				break;
-			case "playerType":
-				this.value.playerType = this.loadObjectField(($_=new JsonParser_$237c3c85cf00342dfb7f01e6a6157d10(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"playerType",assigned,this.value.playerType,pos);
-				break;
-			case "subs":
-				this.value.subs = this.loadObjectField(($_=new JsonParser_$ddce6d3de223cb2759be5c48797abca5(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"subs",assigned,this.value.subs,pos);
-				break;
-			case "title":
-				this.value.title = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"title",assigned,this.value.title,pos);
-				break;
-			case "url":
-				this.loadObjectFieldReflect(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"url",assigned,pos);
-				break;
-			case "voiceOverTrack":
-				this.value.voiceOverTrack = this.loadObjectField(($_=new JsonParser_$ddce6d3de223cb2759be5c48797abca5(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"voiceOverTrack",assigned,this.value.voiceOverTrack,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { author : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), doCache : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), duration : new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), isIncomplete : new JsonParser_$f55acea3678203c700715b781ad1ef0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), isTemp : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), playerType : new JsonParser_$237c3c85cf00342dfb7f01e6a6157d10([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), subs : new JsonParser_$ddce6d3de223cb2759be5c48797abca5([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), title : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), url : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), voiceOverTrack : new JsonParser_$ddce6d3de223cb2759be5c48797abca5([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$d89734267d6f665b411f49f013149267
-});
-var JsonParser_$d8e5213783812cec0906ca233f0379dc = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$d8e5213783812cec0906ca233f0379dc.__name__ = true;
-JsonParser_$d8e5213783812cec0906ca233f0379dc.__super__ = json2object_reader_BaseParser;
-JsonParser_$d8e5213783812cec0906ca233f0379dc.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.value = "Connected";
-		this.errors.push(json2object_Error.IncorrectType(variable,"WsEventType",pos));
-		this.objectThrow(pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonString: function(s,pos,variable) {
-		this.value = this.loadString(s,pos,variable,["Connected","Disconnected","Login","PasswordRequest","LoginError","Logout","Message","ServerMessage","Progress","UpdateClients","BanClient","KickClient","AddVideo","RemoveVideo","SkipVideo","SkipVideoStats","VideoLoaded","Pause","Play","GetTime","SetTime","SetRate","Rewind","Flashback","SetLeader","PlayItem","SetNextItem","ToggleItemType","ClearChat","ClearPlaylist","ShufflePlaylist","UpdatePlaylist","TogglePlaylistLock","Dump","CrashTest"],"Connected");
-	}
-	,__class__: JsonParser_$d8e5213783812cec0906ca233f0379dc
-});
-var JsonParser_$dda5f87e2972892b16c7b833df96706a = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$dda5f87e2972892b16c7b833df96706a.__name__ = true;
-JsonParser_$dda5f87e2972892b16c7b833df96706a.__super__ = json2object_reader_BaseParser;
-JsonParser_$dda5f87e2972892b16c7b833df96706a.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ data : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["data"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "data") {
-				this.value.data = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"data",assigned,this.value.data,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { data : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$dda5f87e2972892b16c7b833df96706a
-});
-var JsonParser_$ddce6d3de223cb2759be5c48797abca5 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$ddce6d3de223cb2759be5c48797abca5.__name__ = true;
-JsonParser_$ddce6d3de223cb2759be5c48797abca5.__super__ = json2object_reader_BaseParser;
-JsonParser_$ddce6d3de223cb2759be5c48797abca5.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"String",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonString: function(s,pos,variable) {
-		this.value = s;
-	}
-	,__class__: JsonParser_$ddce6d3de223cb2759be5c48797abca5
-});
-var JsonParser_$df6a9f7e332eb07b32b03fe169ced290 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$df6a9f7e332eb07b32b03fe169ced290.__name__ = true;
-JsonParser_$df6a9f7e332eb07b32b03fe169ced290.__super__ = json2object_reader_BaseParser;
-JsonParser_$df6a9f7e332eb07b32b03fe169ced290.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ ?url : Null<String>, type : ProgressType, ratio : Float, ?data : Null<String> }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["data","ratio","type","url"],[true,false,false,true]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "data":
-				this.value.data = this.loadObjectField(($_=new JsonParser_$ddce6d3de223cb2759be5c48797abca5(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"data",assigned,this.value.data,pos);
-				break;
-			case "ratio":
-				this.value.ratio = this.loadObjectField(($_=new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"ratio",assigned,this.value.ratio,pos);
-				break;
-			case "type":
-				this.value.type = this.loadObjectField(($_=new JsonParser_$ec6c0149f584f56bd68388d292edf21c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"type",assigned,this.value.type,pos);
-				break;
-			case "url":
-				this.value.url = this.loadObjectField(($_=new JsonParser_$ddce6d3de223cb2759be5c48797abca5(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"url",assigned,this.value.url,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { data : new JsonParser_$ddce6d3de223cb2759be5c48797abca5([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), ratio : new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), type : new JsonParser_$ec6c0149f584f56bd68388d292edf21c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), url : new JsonParser_$ddce6d3de223cb2759be5c48797abca5([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$df6a9f7e332eb07b32b03fe169ced290
-});
-var JsonParser_$e5a960b500232cc84a0caf718de13706 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$e5a960b500232cc84a0caf718de13706.__name__ = true;
-JsonParser_$e5a960b500232cc84a0caf718de13706.__super__ = json2object_reader_BaseParser;
-JsonParser_$e5a960b500232cc84a0caf718de13706.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ isOpen : Bool }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["isOpen"],[false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			if(field.name == "isOpen") {
-				this.value.isOpen = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"isOpen",assigned,this.value.isOpen,pos);
-			} else {
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { isOpen : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$e5a960b500232cc84a0caf718de13706
-});
-var JsonParser_$ec6c0149f584f56bd68388d292edf21c = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$ec6c0149f584f56bd68388d292edf21c.__name__ = true;
-JsonParser_$ec6c0149f584f56bd68388d292edf21c.__super__ = json2object_reader_BaseParser;
-JsonParser_$ec6c0149f584f56bd68388d292edf21c.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.value = "Caching";
-		this.errors.push(json2object_Error.IncorrectType(variable,"ProgressType",pos));
-		this.objectThrow(pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonString: function(s,pos,variable) {
-		this.value = this.loadString(s,pos,variable,["Caching","Downloading","Uploading","Canceled","Completed"],"Caching");
-	}
-	,__class__: JsonParser_$ec6c0149f584f56bd68388d292edf21c
-});
-var JsonParser_$ed5dea09095f671b801bee34ea28a319 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$ed5dea09095f671b801bee34ea28a319.__name__ = true;
-JsonParser_$ed5dea09095f671b801bee34ea28a319.__super__ = json2object_reader_BaseParser;
-JsonParser_$ed5dea09095f671b801bee34ea28a319.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.value = "guest";
-		this.errors.push(json2object_Error.IncorrectType(variable,"Permission",pos));
-		this.objectThrow(pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonString: function(s,pos,variable) {
-		this.value = this.loadString(s,pos,variable,["guest","user","leader","admin","writeChat","addVideo","removeVideo","requestLeader","rewind","clearChat","setLeader","changeOrder","toggleItemType","lockPlaylist","banClient"],"guest");
-	}
-	,__class__: JsonParser_$ed5dea09095f671b801bee34ea28a319
-});
-var JsonParser_$f3c29c0813c93ee49a61ccf072b8a177 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$f3c29c0813c93ee49a61ccf072b8a177.__name__ = true;
-JsonParser_$f3c29c0813c93ee49a61ccf072b8a177.__super__ = json2object_reader_BaseParser;
-JsonParser_$f3c29c0813c93ee49a61ccf072b8a177.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ passwordConfirmation : String, password : String, name : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["name","password","passwordConfirmation"],[false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "name":
-				this.value.name = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"name",assigned,this.value.name,pos);
-				break;
-			case "password":
-				this.value.password = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"password",assigned,this.value.password,pos);
-				break;
-			case "passwordConfirmation":
-				this.value.passwordConfirmation = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"passwordConfirmation",assigned,this.value.passwordConfirmation,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { name : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), password : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), passwordConfirmation : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$f3c29c0813c93ee49a61ccf072b8a177
-});
-var JsonParser_$f55acea3678203c700715b781ad1ef0c = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$f55acea3678203c700715b781ad1ef0c.__name__ = true;
-JsonParser_$f55acea3678203c700715b781ad1ef0c.__super__ = json2object_reader_BaseParser;
-JsonParser_$f55acea3678203c700715b781ad1ef0c.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Bool",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonBool: function(b,pos,variable) {
-		this.value = b;
-	}
-	,__class__: JsonParser_$f55acea3678203c700715b781ad1ef0c
-});
-var JsonParser_$fa535ffb25e1fd20341652f9be21e06e = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$fa535ffb25e1fd20341652f9be21e06e.__name__ = true;
-JsonParser_$fa535ffb25e1fd20341652f9be21e06e.__super__ = json2object_reader_BaseParser;
-JsonParser_$fa535ffb25e1fd20341652f9be21e06e.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ youtubePlaylistLimit : Int, youtubeApiKey : String, voteSkipRatio : Float, userVideoLimit : Int, unpauseWithoutLeader : Bool, totalVideoLimit : Int, templateUrl : String, ?serverVersion : Null<Int>, ?salt : Null<String>, requestLeaderOnPause : Bool, port : Int, permissions : Permissions, maxMessageLength : Int, maxLoginLength : Int, ?isVerbose : Null<Bool>, filters : Array<Filter>, emotes : Array<Emote>, channelName : String }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["channelName","emotes","filters","isVerbose","maxLoginLength","maxMessageLength","permissions","port","requestLeaderOnPause","salt","serverVersion","templateUrl","totalVideoLimit","unpauseWithoutLeader","userVideoLimit","voteSkipRatio","youtubeApiKey","youtubePlaylistLimit"],[false,false,false,true,false,false,false,false,false,true,true,false,false,false,false,false,false,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "channelName":
-				this.value.channelName = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"channelName",assigned,this.value.channelName,pos);
-				break;
-			case "emotes":
-				this.value.emotes = this.loadObjectField(($_=new JsonParser_$b228e2c506a1d2b95c8332e07c38b0f2(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"emotes",assigned,this.value.emotes,pos);
-				break;
-			case "filters":
-				this.value.filters = this.loadObjectField(($_=new JsonParser_$4152afa9599cfde83ddff5d84d1707c8(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"filters",assigned,this.value.filters,pos);
-				break;
-			case "isVerbose":
-				this.value.isVerbose = this.loadObjectField(($_=new JsonParser_$f55acea3678203c700715b781ad1ef0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"isVerbose",assigned,this.value.isVerbose,pos);
-				break;
-			case "maxLoginLength":
-				this.value.maxLoginLength = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"maxLoginLength",assigned,this.value.maxLoginLength,pos);
-				break;
-			case "maxMessageLength":
-				this.value.maxMessageLength = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"maxMessageLength",assigned,this.value.maxMessageLength,pos);
-				break;
-			case "permissions":
-				this.value.permissions = this.loadObjectField(($_=new JsonParser_$d08ccf52b4cdd08e41cfb99ec42e0b29(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"permissions",assigned,this.value.permissions,pos);
-				break;
-			case "port":
-				this.value.port = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"port",assigned,this.value.port,pos);
-				break;
-			case "requestLeaderOnPause":
-				this.value.requestLeaderOnPause = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"requestLeaderOnPause",assigned,this.value.requestLeaderOnPause,pos);
-				break;
-			case "salt":
-				this.value.salt = this.loadObjectField(($_=new JsonParser_$ddce6d3de223cb2759be5c48797abca5(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"salt",assigned,this.value.salt,pos);
-				break;
-			case "serverVersion":
-				this.value.serverVersion = this.loadObjectField(($_=new JsonParser_$fce7124f52c7d8d1f8ed39d333573e17(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"serverVersion",assigned,this.value.serverVersion,pos);
-				break;
-			case "templateUrl":
-				this.value.templateUrl = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"templateUrl",assigned,this.value.templateUrl,pos);
-				break;
-			case "totalVideoLimit":
-				this.value.totalVideoLimit = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"totalVideoLimit",assigned,this.value.totalVideoLimit,pos);
-				break;
-			case "unpauseWithoutLeader":
-				this.value.unpauseWithoutLeader = this.loadObjectField(($_=new JsonParser_$c26f15e86e3de4c398a8273272aba034(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"unpauseWithoutLeader",assigned,this.value.unpauseWithoutLeader,pos);
-				break;
-			case "userVideoLimit":
-				this.value.userVideoLimit = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"userVideoLimit",assigned,this.value.userVideoLimit,pos);
-				break;
-			case "voteSkipRatio":
-				this.value.voteSkipRatio = this.loadObjectField(($_=new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"voteSkipRatio",assigned,this.value.voteSkipRatio,pos);
-				break;
-			case "youtubeApiKey":
-				this.value.youtubeApiKey = this.loadObjectField(($_=new JsonParser_$27118326006d3829667a400ad23d5d98(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"youtubeApiKey",assigned,this.value.youtubeApiKey,pos);
-				break;
-			case "youtubePlaylistLimit":
-				this.value.youtubePlaylistLimit = this.loadObjectField(($_=new JsonParser_$1686a6c336b71b36d77354cea19a8b52(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"youtubePlaylistLimit",assigned,this.value.youtubePlaylistLimit,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { channelName : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), emotes : new JsonParser_$b228e2c506a1d2b95c8332e07c38b0f2([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), filters : new JsonParser_$4152afa9599cfde83ddff5d84d1707c8([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), isVerbose : new JsonParser_$f55acea3678203c700715b781ad1ef0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), maxLoginLength : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), maxMessageLength : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), permissions : new JsonParser_$d08ccf52b4cdd08e41cfb99ec42e0b29([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), port : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), requestLeaderOnPause : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), salt : new JsonParser_$ddce6d3de223cb2759be5c48797abca5([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), serverVersion : new JsonParser_$fce7124f52c7d8d1f8ed39d333573e17([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), templateUrl : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), totalVideoLimit : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), unpauseWithoutLeader : new JsonParser_$c26f15e86e3de4c398a8273272aba034([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), userVideoLimit : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), voteSkipRatio : new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), youtubeApiKey : new JsonParser_$27118326006d3829667a400ad23d5d98([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), youtubePlaylistLimit : new JsonParser_$1686a6c336b71b36d77354cea19a8b52([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$fa535ffb25e1fd20341652f9be21e06e
-});
-var JsonParser_$fce7124f52c7d8d1f8ed39d333573e17 = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$fce7124f52c7d8d1f8ed39d333573e17.__name__ = true;
-JsonParser_$fce7124f52c7d8d1f8ed39d333573e17.__super__ = json2object_reader_BaseParser;
-JsonParser_$fce7124f52c7d8d1f8ed39d333573e17.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"Int",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonNumber: function(f,pos,variable) {
-		this.value = this.loadJsonInt(f,pos,variable,this.value);
-	}
-	,__class__: JsonParser_$fce7124f52c7d8d1f8ed39d333573e17
-});
-var JsonParser_$feded5bdb427eb48f39e60029d5dca4a = function(errors,putils,errorType) {
-	if(errorType == null) {
-		errorType = 0;
-	}
-	json2object_reader_BaseParser.call(this,errors,putils,errorType);
-};
-JsonParser_$feded5bdb427eb48f39e60029d5dca4a.__name__ = true;
-JsonParser_$feded5bdb427eb48f39e60029d5dca4a.__super__ = json2object_reader_BaseParser;
-JsonParser_$feded5bdb427eb48f39e60029d5dca4a.prototype = $extend(json2object_reader_BaseParser.prototype,{
-	onIncorrectType: function(pos,variable) {
-		this.errors.push(json2object_Error.IncorrectType(variable,"{ time : Float, ?rate : Null<Float>, ?pausedByServer : Null<Bool>, ?paused : Null<Bool> }",pos));
-		json2object_reader_BaseParser.prototype.onIncorrectType.call(this,pos,variable);
-	}
-	,loadJsonNull: function(pos,variable) {
-		this.value = null;
-	}
-	,loadJsonObject: function(o,pos,variable) {
-		var assigned = new haxe_ds_StringMap();
-		this.objectSetupAssign(assigned,["paused","pausedByServer","rate","time"],[true,true,true,false]);
-		this.value = this.getAuto();
-		var _g = 0;
-		while(_g < o.length) {
-			var field = o[_g];
-			++_g;
-			switch(field.name) {
-			case "paused":
-				this.value.paused = this.loadObjectField(($_=new JsonParser_$f55acea3678203c700715b781ad1ef0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"paused",assigned,this.value.paused,pos);
-				break;
-			case "pausedByServer":
-				this.value.pausedByServer = this.loadObjectField(($_=new JsonParser_$f55acea3678203c700715b781ad1ef0c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"pausedByServer",assigned,this.value.pausedByServer,pos);
-				break;
-			case "rate":
-				this.value.rate = this.loadObjectField(($_=new JsonParser_$08065556836b0755d9c8e1550cf9f19c(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"rate",assigned,this.value.rate,pos);
-				break;
-			case "time":
-				this.value.time = this.loadObjectField(($_=new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b(this.errors,this.putils,1),$bind($_,$_.loadJson)),field,"time",assigned,this.value.time,pos);
-				break;
-			default:
-				this.errors.push(json2object_Error.UnknownVariable(field.name,this.putils.convertPosition(field.namePos)));
-			}
-		}
-		this.objectErrors(assigned,pos);
-	}
-	,getAuto: function() {
-		return { paused : new JsonParser_$f55acea3678203c700715b781ad1ef0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), pausedByServer : new JsonParser_$f55acea3678203c700715b781ad1ef0c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), rate : new JsonParser_$08065556836b0755d9c8e1550cf9f19c([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1))), time : new JsonParser_$22ae0e2b89e5e3d477f988cc36d3272b([],this.putils,0).loadJson(new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position("",0,1)))};
-	}
-	,__class__: JsonParser_$feded5bdb427eb48f39e60029d5dca4a
-});
 var Lambda = function() { };
 Lambda.__name__ = true;
 Lambda.exists = function(it,f) {
@@ -2457,9 +421,6 @@ var StringBuf = function() {
 	this.b = "";
 };
 StringBuf.__name__ = true;
-StringBuf.prototype = {
-	__class__: StringBuf
-};
 var StringTools = function() { };
 StringTools.__name__ = true;
 StringTools.startsWith = function(s,start) {
@@ -2651,11 +612,7 @@ VideoList.prototype = {
 			arr[n] = _g_value;
 		}
 	}
-	,__class__: VideoList
 };
-var haxe_IMap = function() { };
-haxe_IMap.__name__ = true;
-haxe_IMap.__isInterface__ = true;
 var haxe_Exception = function(message,previous,native) {
 	Error.call(this,message);
 	this.message = message;
@@ -2696,7 +653,6 @@ haxe_Exception.prototype = $extend(Error.prototype,{
 	,get_native: function() {
 		return this.__nativeException;
 	}
-	,__class__: haxe_Exception
 });
 var haxe_Log = function() { };
 haxe_Log.__name__ = true;
@@ -2744,7 +700,6 @@ haxe_Timer.prototype = {
 	}
 	,run: function() {
 	}
-	,__class__: haxe_Timer
 };
 var haxe_ValueException = function(value,previous,native) {
 	haxe_Exception.call(this,String(value),previous,native);
@@ -2756,8 +711,58 @@ haxe_ValueException.prototype = $extend(haxe_Exception.prototype,{
 	unwrap: function() {
 		return this.value;
 	}
-	,__class__: haxe_ValueException
 });
+var haxe_io_Bytes = function(data) {
+	this.length = data.byteLength;
+	this.b = new Uint8Array(data);
+	this.b.bufferValue = data;
+	data.hxBytes = this;
+	data.bytes = this.b;
+};
+haxe_io_Bytes.__name__ = true;
+haxe_io_Bytes.ofString = function(s,encoding) {
+	if(encoding == haxe_io_Encoding.RawNative) {
+		var buf = new Uint8Array(s.length << 1);
+		var _g = 0;
+		var _g1 = s.length;
+		while(_g < _g1) {
+			var i = _g++;
+			var c = s.charCodeAt(i);
+			buf[i << 1] = c & 255;
+			buf[i << 1 | 1] = c >> 8;
+		}
+		return new haxe_io_Bytes(buf.buffer);
+	}
+	var a = [];
+	var i = 0;
+	while(i < s.length) {
+		var c = s.charCodeAt(i++);
+		if(55296 <= c && c <= 56319) {
+			c = c - 55232 << 10 | s.charCodeAt(i++) & 1023;
+		}
+		if(c <= 127) {
+			a.push(c);
+		} else if(c <= 2047) {
+			a.push(192 | c >> 6);
+			a.push(128 | c & 63);
+		} else if(c <= 65535) {
+			a.push(224 | c >> 12);
+			a.push(128 | c >> 6 & 63);
+			a.push(128 | c & 63);
+		} else {
+			a.push(240 | c >> 18);
+			a.push(128 | c >> 12 & 63);
+			a.push(128 | c >> 6 & 63);
+			a.push(128 | c & 63);
+		}
+	}
+	return new haxe_io_Bytes(new Uint8Array(a).buffer);
+};
+var haxe_io_Encoding = $hxEnums["haxe.io.Encoding"] = { __ename__:true,__constructs__:null
+	,UTF8: {_hx_name:"UTF8",_hx_index:0,__enum__:"haxe.io.Encoding",toString:$estr}
+	,RawNative: {_hx_name:"RawNative",_hx_index:1,__enum__:"haxe.io.Encoding",toString:$estr}
+};
+haxe_io_Encoding.__constructs__ = [haxe_io_Encoding.UTF8,haxe_io_Encoding.RawNative];
 var haxe_crypto_Sha256 = function() {
 };
 haxe_crypto_Sha256.__name__ = true;
@@ -2891,18 +896,15 @@ haxe_crypto_Sha256.prototype = {
 		while(_g < a.length) str += StringTools.hex(a[_g++],8);
 		return str.toLowerCase();
 	}
-	,__class__: haxe_crypto_Sha256
 };
 var haxe_ds_StringMap = function() {
 	this.h = Object.create(null);
 };
 haxe_ds_StringMap.__name__ = true;
-haxe_ds_StringMap.__interfaces__ = [haxe_IMap];
 haxe_ds_StringMap.prototype = {
 	iterator: function() {
 		return new haxe_ds__$StringMap_StringMapValueIterator(this.h);
 	}
-	,__class__: haxe_ds_StringMap
 };
 var haxe_ds__$StringMap_StringMapValueIterator = function(h) {
 	this.h = h;
@@ -2918,7 +920,6 @@ haxe_ds__$StringMap_StringMapValueIterator.prototype = {
 	,next: function() {
 		return this.h[this.keys[this.current++]];
 	}
-	,__class__: haxe_ds__$StringMap_StringMapValueIterator
 };
 var haxe_exceptions_PosException = function(message,previous,pos) {
 	haxe_Exception.call(this,message,previous);
@@ -2934,7 +935,6 @@ haxe_exceptions_PosException.prototype = $extend(haxe_Exception.prototype,{
 	toString: function() {
 		return "" + haxe_Exception.prototype.toString.call(this) + " in " + this.posInfos.className + "." + this.posInfos.methodName + " at " + this.posInfos.fileName + ":" + this.posInfos.lineNumber;
 	}
-	,__class__: haxe_exceptions_PosException
 });
 var haxe_exceptions_NotImplementedException = function(message,previous,pos) {
 	if(message == null) {
@@ -2945,62 +945,7 @@ var haxe_exceptions_NotImplementedException = function(message,previous,pos) {
 haxe_exceptions_NotImplementedException.__name__ = true;
 haxe_exceptions_NotImplementedException.__super__ = haxe_exceptions_PosException;
 haxe_exceptions_NotImplementedException.prototype = $extend(haxe_exceptions_PosException.prototype,{
-	__class__: haxe_exceptions_NotImplementedException
 });
-var haxe_io_Bytes = function(data) {
-	this.length = data.byteLength;
-	this.b = new Uint8Array(data);
-	this.b.bufferValue = data;
-	data.hxBytes = this;
-	data.bytes = this.b;
-};
-haxe_io_Bytes.__name__ = true;
-haxe_io_Bytes.ofString = function(s,encoding) {
-	if(encoding == haxe_io_Encoding.RawNative) {
-		var buf = new Uint8Array(s.length << 1);
-		var _g = 0;
-		var _g1 = s.length;
-		while(_g < _g1) {
-			var i = _g++;
-			var c = s.charCodeAt(i);
-			buf[i << 1] = c & 255;
-			buf[i << 1 | 1] = c >> 8;
-		}
-		return new haxe_io_Bytes(buf.buffer);
-	}
-	var a = [];
-	var i = 0;
-	while(i < s.length) {
-		var c = s.charCodeAt(i++);
-		if(55296 <= c && c <= 56319) {
-			c = c - 55232 << 10 | s.charCodeAt(i++) & 1023;
-		}
-		if(c <= 127) {
-			a.push(c);
-		} else if(c <= 2047) {
-			a.push(192 | c >> 6);
-			a.push(128 | c & 63);
-		} else if(c <= 65535) {
-			a.push(224 | c >> 12);
-			a.push(128 | c >> 6 & 63);
-			a.push(128 | c & 63);
-		} else {
-			a.push(240 | c >> 18);
-			a.push(128 | c >> 12 & 63);
-			a.push(128 | c >> 6 & 63);
-			a.push(128 | c & 63);
-		}
-	}
-	return new haxe_io_Bytes(new Uint8Array(a).buffer);
-};
-haxe_io_Bytes.prototype = {
-	__class__: haxe_io_Bytes
-};
-var haxe_io_Encoding = $hxEnums["haxe.io.Encoding"] = { __ename__:true,__constructs__:null
-	,UTF8: {_hx_name:"UTF8",_hx_index:0,__enum__:"haxe.io.Encoding",toString:$estr}
-	,RawNative: {_hx_name:"RawNative",_hx_index:1,__enum__:"haxe.io.Encoding",toString:$estr}
-};
-haxe_io_Encoding.__constructs__ = [haxe_io_Encoding.UTF8,haxe_io_Encoding.RawNative];
 var haxe_io_Path = function(path) {
 	switch(path) {
 	case ".":case "..":
@@ -3138,7 +1083,6 @@ haxe_io_Path.prototype = {
 	toString: function() {
 		return (this.dir == null ? "" : this.dir + (this.backslash ? "\\" : "/")) + this.file + (this.ext == null ? "" : "." + this.ext);
 	}
-	,__class__: haxe_io_Path
 };
 var haxe_iterators_ArrayIterator = function(array) {
 	this.current = 0;
@@ -3152,331 +1096,9 @@ haxe_iterators_ArrayIterator.prototype = {
 	,next: function() {
 		return this.array[this.current++];
 	}
-	,__class__: haxe_iterators_ArrayIterator
-};
-var hxjsonast_Error = function(message,pos) {
-	this.message = message;
-	this.pos = pos;
-};
-hxjsonast_Error.__name__ = true;
-hxjsonast_Error.prototype = {
-	__class__: hxjsonast_Error
-};
-var hxjsonast_Json = function(value,pos) {
-	this.value = value;
-	this.pos = pos;
-};
-hxjsonast_Json.__name__ = true;
-hxjsonast_Json.prototype = {
-	__class__: hxjsonast_Json
-};
-var hxjsonast_JsonValue = $hxEnums["hxjsonast.JsonValue"] = { __ename__:true,__constructs__:null
-	,JString: ($_=function(s) { return {_hx_index:0,s:s,__enum__:"hxjsonast.JsonValue",toString:$estr}; },$_._hx_name="JString",$_.__params__ = ["s"],$_)
-	,JNumber: ($_=function(s) { return {_hx_index:1,s:s,__enum__:"hxjsonast.JsonValue",toString:$estr}; },$_._hx_name="JNumber",$_.__params__ = ["s"],$_)
-	,JObject: ($_=function(fields) { return {_hx_index:2,fields:fields,__enum__:"hxjsonast.JsonValue",toString:$estr}; },$_._hx_name="JObject",$_.__params__ = ["fields"],$_)
-	,JArray: ($_=function(values) { return {_hx_index:3,values:values,__enum__:"hxjsonast.JsonValue",toString:$estr}; },$_._hx_name="JArray",$_.__params__ = ["values"],$_)
-	,JBool: ($_=function(b) { return {_hx_index:4,b:b,__enum__:"hxjsonast.JsonValue",toString:$estr}; },$_._hx_name="JBool",$_.__params__ = ["b"],$_)
-	,JNull: {_hx_name:"JNull",_hx_index:5,__enum__:"hxjsonast.JsonValue",toString:$estr}
-};
-hxjsonast_JsonValue.__constructs__ = [hxjsonast_JsonValue.JString,hxjsonast_JsonValue.JNumber,hxjsonast_JsonValue.JObject,hxjsonast_JsonValue.JArray,hxjsonast_JsonValue.JBool,hxjsonast_JsonValue.JNull];
-var hxjsonast_JObjectField = function(name,namePos,value) {
-	this.name = name;
-	this.namePos = namePos;
-	this.value = value;
-};
-hxjsonast_JObjectField.__name__ = true;
-hxjsonast_JObjectField.prototype = {
-	__class__: hxjsonast_JObjectField
-};
-var hxjsonast_Parser = function(source,filename) {
-	this.source = source;
-	this.filename = filename;
-	this.pos = 0;
-};
-hxjsonast_Parser.__name__ = true;
-hxjsonast_Parser.prototype = {
-	doParse: function() {
-		var result = this.parseRec();
-		var c;
-		while(true) {
-			c = this.source.charCodeAt(this.pos++);
-			if(!(c == c)) {
-				break;
-			}
-			switch(c) {
-			case 9:case 10:case 13:case 32:
-				break;
-			default:
-				this.invalidChar();
-			}
-		}
-		return result;
-	}
-	,parseRec: function() {
-		while(true) {
-			var c = this.source.charCodeAt(this.pos++);
-			switch(c) {
-			case 9:case 10:case 13:case 32:
-				break;
-			case 34:
-				var save = this.pos;
-				return new hxjsonast_Json(hxjsonast_JsonValue.JString(this.parseString()),new hxjsonast_Position(this.filename,save - 1,this.pos));
-			case 45:case 48:case 49:case 50:case 51:case 52:case 53:case 54:case 55:case 56:case 57:
-				var start = this.pos - 1;
-				var minus = c == 45;
-				var digit = !minus;
-				var zero = c == 48;
-				var point = false;
-				var e = false;
-				var pm = false;
-				var end = false;
-				do switch(this.source.charCodeAt(this.pos++)) {
-				case 43:case 45:
-					if(!e || pm) {
-						this.invalidNumber(start);
-					}
-					digit = false;
-					pm = true;
-					break;
-				case 46:
-					if(minus || point || e) {
-						this.invalidNumber(start);
-					}
-					digit = false;
-					point = true;
-					break;
-				case 48:
-					if(zero && !point) {
-						this.invalidNumber(start);
-					}
-					if(minus) {
-						minus = false;
-						zero = true;
-					}
-					digit = true;
-					break;
-				case 49:case 50:case 51:case 52:case 53:case 54:case 55:case 56:case 57:
-					if(zero && !point) {
-						this.invalidNumber(start);
-					}
-					if(minus) {
-						minus = false;
-					}
-					digit = true;
-					zero = false;
-					break;
-				case 69:case 101:
-					if(minus || zero || e) {
-						this.invalidNumber(start);
-					}
-					digit = false;
-					e = true;
-					break;
-				default:
-					if(!digit) {
-						this.invalidNumber(start);
-					}
-					this.pos--;
-					end = true;
-				} while(!end);
-				return new hxjsonast_Json(hxjsonast_JsonValue.JNumber(HxOverrides.substr(this.source,start,this.pos - start)),new hxjsonast_Position(this.filename,start,this.pos));
-			case 91:
-				var values = [];
-				var comma = null;
-				var startPos = this.pos - 1;
-				while(true) switch(this.source.charCodeAt(this.pos++)) {
-				case 9:case 10:case 13:case 32:
-					break;
-				case 44:
-					if(comma) {
-						comma = false;
-					} else {
-						this.invalidChar();
-					}
-					break;
-				case 93:
-					if(comma == false) {
-						this.invalidChar();
-					}
-					return new hxjsonast_Json(hxjsonast_JsonValue.JArray(values),new hxjsonast_Position(this.filename,startPos,this.pos));
-				default:
-					if(comma) {
-						this.invalidChar();
-					}
-					this.pos--;
-					values.push(this.parseRec());
-					comma = true;
-				}
-				break;
-			case 102:
-				var save1 = this.pos;
-				if(this.source.charCodeAt(this.pos++) != 97 || this.source.charCodeAt(this.pos++) != 108 || this.source.charCodeAt(this.pos++) != 115 || this.source.charCodeAt(this.pos++) != 101) {
-					this.pos = save1;
-					this.invalidChar();
-				}
-				return new hxjsonast_Json(hxjsonast_JsonValue.JBool(false),new hxjsonast_Position(this.filename,save1 - 1,this.pos));
-			case 110:
-				var save2 = this.pos;
-				if(this.source.charCodeAt(this.pos++) != 117 || this.source.charCodeAt(this.pos++) != 108 || this.source.charCodeAt(this.pos++) != 108) {
-					this.pos = save2;
-					this.invalidChar();
-				}
-				return new hxjsonast_Json(hxjsonast_JsonValue.JNull,new hxjsonast_Position(this.filename,save2 - 1,this.pos));
-			case 116:
-				var save3 = this.pos;
-				if(this.source.charCodeAt(this.pos++) != 114 || this.source.charCodeAt(this.pos++) != 117 || this.source.charCodeAt(this.pos++) != 101) {
-					this.pos = save3;
-					this.invalidChar();
-				}
-				return new hxjsonast_Json(hxjsonast_JsonValue.JBool(true),new hxjsonast_Position(this.filename,save3 - 1,this.pos));
-			case 123:
-				var fields = [];
-				var names_h = Object.create(null);
-				var field = null;
-				var fieldPos = null;
-				var comma1 = null;
-				var startPos1 = this.pos - 1;
-				while(true) switch(this.source.charCodeAt(this.pos++)) {
-				case 9:case 10:case 13:case 32:
-					break;
-				case 34:
-					if(field != null || comma1) {
-						this.invalidChar();
-					}
-					var fieldStartPos = this.pos - 1;
-					field = this.parseString();
-					fieldPos = new hxjsonast_Position(this.filename,fieldStartPos,this.pos);
-					if(Object.prototype.hasOwnProperty.call(names_h,field)) {
-						throw haxe_Exception.thrown(new hxjsonast_Error("Duplicate field name \"" + field + "\"",fieldPos));
-					} else {
-						names_h[field] = true;
-					}
-					break;
-				case 44:
-					if(comma1) {
-						comma1 = false;
-					} else {
-						this.invalidChar();
-					}
-					break;
-				case 58:
-					if(field == null) {
-						this.invalidChar();
-					}
-					fields.push(new hxjsonast_JObjectField(field,fieldPos,this.parseRec()));
-					field = null;
-					fieldPos = null;
-					comma1 = true;
-					break;
-				case 125:
-					if(field != null || comma1 == false) {
-						this.invalidChar();
-					}
-					return new hxjsonast_Json(hxjsonast_JsonValue.JObject(fields),new hxjsonast_Position(this.filename,startPos1,this.pos));
-				default:
-					this.invalidChar();
-				}
-				break;
-			default:
-				this.invalidChar();
-			}
-		}
-	}
-	,parseString: function() {
-		var start = this.pos;
-		var buf = null;
-		while(true) {
-			var c = this.source.charCodeAt(this.pos++);
-			if(c == 34) {
-				break;
-			}
-			if(c == 92) {
-				if(buf == null) {
-					buf = new StringBuf();
-				}
-				var s = this.source;
-				var len = this.pos - start - 1;
-				buf.b += len == null ? HxOverrides.substr(s,start,null) : HxOverrides.substr(s,start,len);
-				c = this.source.charCodeAt(this.pos++);
-				switch(c) {
-				case 34:case 47:case 92:
-					buf.b += String.fromCodePoint(c);
-					break;
-				case 98:
-					buf.b += String.fromCodePoint(8);
-					break;
-				case 102:
-					buf.b += String.fromCodePoint(12);
-					break;
-				case 110:
-					buf.b += String.fromCodePoint(10);
-					break;
-				case 114:
-					buf.b += String.fromCodePoint(13);
-					break;
-				case 116:
-					buf.b += String.fromCodePoint(9);
-					break;
-				case 117:
-					var uc = Std.parseInt("0x" + HxOverrides.substr(this.source,this.pos,4));
-					this.pos += 4;
-					buf.b += String.fromCodePoint(uc);
-					break;
-				default:
-					throw haxe_Exception.thrown(new hxjsonast_Error("Invalid escape sequence \\" + String.fromCodePoint(c),new hxjsonast_Position(this.filename,this.pos - 2,this.pos)));
-				}
-				start = this.pos;
-			} else if(c != c) {
-				this.pos--;
-				throw haxe_Exception.thrown(new hxjsonast_Error("Unclosed string",new hxjsonast_Position(this.filename,start - 1,this.pos)));
-			}
-		}
-		if(buf == null) {
-			return HxOverrides.substr(this.source,start,this.pos - start - 1);
-		} else {
-			var s = this.source;
-			var len = this.pos - start - 1;
-			buf.b += len == null ? HxOverrides.substr(s,start,null) : HxOverrides.substr(s,start,len);
-			return buf.b;
-		}
-	}
-	,invalidChar: function() {
-		this.pos--;
-		throw haxe_Exception.thrown(new hxjsonast_Error("Invalid character: " + this.source.charAt(this.pos),new hxjsonast_Position(this.filename,this.pos,this.pos + 1)));
-	}
-	,invalidNumber: function(start) {
-		throw haxe_Exception.thrown(new hxjsonast_Error("Invalid number: " + this.source.substring(start,this.pos),new hxjsonast_Position(this.filename,start,this.pos)));
-	}
-	,__class__: hxjsonast_Parser
-};
-var hxjsonast_Position = function(file,min,max) {
-	this.file = file;
-	this.min = min;
-	this.max = max;
-};
-hxjsonast_Position.__name__ = true;
-hxjsonast_Position.prototype = {
-	__class__: hxjsonast_Position
 };
 var js_Boot = function() { };
 js_Boot.__name__ = true;
-js_Boot.getClass = function(o) {
-	if(o == null) {
-		return null;
-	} else if(((o) instanceof Array)) {
-		return Array;
-	} else {
-		var cl = o.__class__;
-		if(cl != null) {
-			return cl;
-		}
-		var name = js_Boot.__nativeClassName(o);
-		if(name != null) {
-			return js_Boot.__resolveNativeClass(name);
-		}
-		return null;
-	}
-};
 js_Boot.__string_rec = function(o,s) {
 	if(o == null) {
 		return "null";
@@ -3569,97 +1191,6 @@ js_Boot.__string_rec = function(o,s) {
 		return String(o);
 	}
 };
-js_Boot.__interfLoop = function(cc,cl) {
-	while(true) {
-		if(cc == null) {
-			return false;
-		}
-		if(cc == cl) {
-			return true;
-		}
-		var intf = cc.__interfaces__;
-		if(intf != null) {
-			var _g = 0;
-			var _g1 = intf.length;
-			while(_g < _g1) {
-				var i = intf[_g++];
-				if(i == cl || js_Boot.__interfLoop(i,cl)) {
-					return true;
-				}
-			}
-		}
-		cc = cc.__super__;
-	}
-};
-js_Boot.__instanceof = function(o,cl) {
-	if(cl == null) {
-		return false;
-	}
-	switch(cl) {
-	case Array:
-		return ((o) instanceof Array);
-	case Bool:
-		return typeof(o) == "boolean";
-	case Dynamic:
-		return o != null;
-	case Float:
-		return typeof(o) == "number";
-	case Int:
-		if(typeof(o) == "number") {
-			return ((o | 0) === o);
-		} else {
-			return false;
-		}
-		break;
-	case String:
-		return typeof(o) == "string";
-	default:
-		if(o != null) {
-			if(typeof(cl) == "function") {
-				if(js_Boot.__downcastCheck(o,cl)) {
-					return true;
-				}
-			} else if(typeof(cl) == "object" && js_Boot.__isNativeObj(cl)) {
-				if(((o) instanceof cl)) {
-					return true;
-				}
-			}
-		} else {
-			return false;
-		}
-		if(cl == Class ? o.__name__ != null : false) {
-			return true;
-		}
-		if(cl == Enum ? o.__ename__ != null : false) {
-			return true;
-		}
-		return o.__enum__ != null ? $hxEnums[o.__enum__] == cl : false;
-	}
-};
-js_Boot.__downcastCheck = function(o,cl) {
-	if(!((o) instanceof cl)) {
-		if(cl.__isInterface__) {
-			return js_Boot.__interfLoop(js_Boot.getClass(o),cl);
-		} else {
-			return false;
-		}
-	} else {
-		return true;
-	}
-};
-js_Boot.__nativeClassName = function(o) {
-	var name = js_Boot.__toStr.call(o).slice(8,-1);
-	if(name == "Object" || name == "Function" || name == "Math" || name == "JSON") {
-		return null;
-	}
-	return name;
-};
-js_Boot.__isNativeObj = function(o) {
-	return js_Boot.__nativeClassName(o) != null;
-};
-js_Boot.__resolveNativeClass = function(name) {
-	return $global[name];
-};
 var js_node_ChildProcess = require("child_process");
 var js_node_Crypto = require("crypto");
 var js_node_Dns = require("dns");
@@ -3673,168 +1204,2519 @@ var js_node_Stream = require("stream");
 var js_node_buffer_Buffer = require("buffer").Buffer;
 var js_node_url_URL = require("url").URL;
 var js_npm_ws_Server = require("ws").Server;
-var json2object_Error = $hxEnums["json2object.Error"] = { __ename__:true,__constructs__:null
-	,IncorrectType: ($_=function(variable,expected,pos) { return {_hx_index:0,variable:variable,expected:expected,pos:pos,__enum__:"json2object.Error",toString:$estr}; },$_._hx_name="IncorrectType",$_.__params__ = ["variable","expected","pos"],$_)
-	,IncorrectEnumValue: ($_=function(value,expected,pos) { return {_hx_index:1,value:value,expected:expected,pos:pos,__enum__:"json2object.Error",toString:$estr}; },$_._hx_name="IncorrectEnumValue",$_.__params__ = ["value","expected","pos"],$_)
-	,InvalidEnumConstructor: ($_=function(value,expected,pos) { return {_hx_index:2,value:value,expected:expected,pos:pos,__enum__:"json2object.Error",toString:$estr}; },$_._hx_name="InvalidEnumConstructor",$_.__params__ = ["value","expected","pos"],$_)
-	,UninitializedVariable: ($_=function(variable,pos) { return {_hx_index:3,variable:variable,pos:pos,__enum__:"json2object.Error",toString:$estr}; },$_._hx_name="UninitializedVariable",$_.__params__ = ["variable","pos"],$_)
-	,UnknownVariable: ($_=function(variable,pos) { return {_hx_index:4,variable:variable,pos:pos,__enum__:"json2object.Error",toString:$estr}; },$_._hx_name="UnknownVariable",$_.__params__ = ["variable","pos"],$_)
-	,ParserError: ($_=function(message,pos) { return {_hx_index:5,message:message,pos:pos,__enum__:"json2object.Error",toString:$estr}; },$_._hx_name="ParserError",$_.__params__ = ["message","pos"],$_)
-	,CustomFunctionException: ($_=function(e,pos) { return {_hx_index:6,e:e,pos:pos,__enum__:"json2object.Error",toString:$estr}; },$_._hx_name="CustomFunctionException",$_.__params__ = ["e","pos"],$_)
+var khm_json_JsonReader = function(src) {
+	this.src = src;
+	this.pos = 0;
+	this.len = src != null ? src.length : 0;
+	this.keyStart = 0;
+	this.keyLen = 0;
+	this.keyStr = null;
 };
-json2object_Error.__constructs__ = [json2object_Error.IncorrectType,json2object_Error.IncorrectEnumValue,json2object_Error.InvalidEnumConstructor,json2object_Error.UninitializedVariable,json2object_Error.UnknownVariable,json2object_Error.ParserError,json2object_Error.CustomFunctionException];
-var json2object_InternalError = $hxEnums["json2object.InternalError"] = { __ename__:true,__constructs__:null
-	,AbstractNoJsonRepresentation: ($_=function(name) { return {_hx_index:0,name:name,__enum__:"json2object.InternalError",toString:$estr}; },$_._hx_name="AbstractNoJsonRepresentation",$_.__params__ = ["name"],$_)
-	,CannotGenerateSchema: ($_=function(name) { return {_hx_index:1,name:name,__enum__:"json2object.InternalError",toString:$estr}; },$_._hx_name="CannotGenerateSchema",$_.__params__ = ["name"],$_)
-	,HandleExpr: {_hx_name:"HandleExpr",_hx_index:2,__enum__:"json2object.InternalError",toString:$estr}
-	,ParsingThrow: {_hx_name:"ParsingThrow",_hx_index:3,__enum__:"json2object.InternalError",toString:$estr}
-	,UnsupportedAbstractEnumType: ($_=function(name) { return {_hx_index:4,name:name,__enum__:"json2object.InternalError",toString:$estr}; },$_._hx_name="UnsupportedAbstractEnumType",$_.__params__ = ["name"],$_)
-	,UnsupportedEnumAbstractValue: ($_=function(name) { return {_hx_index:5,name:name,__enum__:"json2object.InternalError",toString:$estr}; },$_._hx_name="UnsupportedEnumAbstractValue",$_.__params__ = ["name"],$_)
-	,UnsupportedMapKeyType: ($_=function(name) { return {_hx_index:6,name:name,__enum__:"json2object.InternalError",toString:$estr}; },$_._hx_name="UnsupportedMapKeyType",$_.__params__ = ["name"],$_)
-	,UnsupportedSchemaObjectType: ($_=function(name) { return {_hx_index:7,name:name,__enum__:"json2object.InternalError",toString:$estr}; },$_._hx_name="UnsupportedSchemaObjectType",$_.__params__ = ["name"],$_)
-	,UnsupportedSchemaType: ($_=function(type) { return {_hx_index:8,type:type,__enum__:"json2object.InternalError",toString:$estr}; },$_._hx_name="UnsupportedSchemaType",$_.__params__ = ["type"],$_)
-};
-json2object_InternalError.__constructs__ = [json2object_InternalError.AbstractNoJsonRepresentation,json2object_InternalError.CannotGenerateSchema,json2object_InternalError.HandleExpr,json2object_InternalError.ParsingThrow,json2object_InternalError.UnsupportedAbstractEnumType,json2object_InternalError.UnsupportedEnumAbstractValue,json2object_InternalError.UnsupportedMapKeyType,json2object_InternalError.UnsupportedSchemaObjectType,json2object_InternalError.UnsupportedSchemaType];
-var json2object_ErrorUtils = function() { };
-json2object_ErrorUtils.__name__ = true;
-json2object_ErrorUtils.convertError = function(e) {
-	var pos;
-	switch(e._hx_index) {
-	case 0:
-		pos = e.pos;
-		break;
-	case 1:
-		pos = e.pos;
-		break;
-	case 2:
-		pos = e.pos;
-		break;
-	case 3:
-		pos = e.pos;
-		break;
-	case 4:
-		pos = e.pos;
-		break;
-	case 5:
-		pos = e.pos;
-		break;
-	case 6:
-		pos = e.pos;
-		break;
-	}
-	var header = "";
-	if(pos != null) {
-		var file = pos.file == "" ? "line" : "" + pos.file + ":";
-		if(pos.lines.length == 1) {
-			header = "" + file + pos.lines[0].number + ": characters " + pos.lines[0].start + "-" + pos.lines[0].end + " : ";
-		} else if(pos.lines.length > 1) {
-			header = "" + file + pos.lines[0].number + ": lines " + pos.lines[0].number + "-" + pos.lines[pos.lines.length - 1].number + " : ";
-		}
-	}
-	switch(e._hx_index) {
-	case 0:
-		return header + ("Variable '" + e.variable + "' should be of type '" + e.expected + "'");
-	case 1:
-		return header + ("Identifier '" + e.value + "' isn't part of '" + e.expected + "'");
-	case 2:
-		return header + ("Enum argument '" + e.value + "' should be of type '" + e.expected + "'");
-	case 3:
-		return header + ("Variable '" + e.variable + "' should be in the json");
-	case 4:
-		return header + ("Variable '" + e.variable + "' isn't part of the schema");
-	case 5:
-		return header + ("Parser error: " + e.message);
-	case 6:
-		var _g = e.e;
-		return header + ("Custom function exception: " + (_g == null ? "null" : Std.string(_g)));
-	}
-};
-json2object_ErrorUtils.convertErrorArray = function(e) {
-	var f = json2object_ErrorUtils.convertError;
-	var result = new Array(e.length);
-	var _g = 0;
-	var _g1 = e.length;
-	while(_g < _g1) {
-		var i = _g++;
-		result[i] = f(e[i]);
-	}
-	return result.join("\n");
-};
-var json2object_PositionUtils = function(content) {
-	this.linesInfo = [];
-	var s = 0;
-	var e = 0;
-	var i = 0;
-	var lineCount = 0;
-	while(i < content.length) switch(content.charAt(i)) {
-	case "\n":
-		e = i;
-		this.linesInfo.push({ number : lineCount, start : s, end : e});
-		++lineCount;
-		++i;
-		s = i;
-		break;
-	case "\r":
-		e = i;
-		if(content.charAt(i + 1) == "\n") {
-			++e;
-		}
-		this.linesInfo.push({ number : lineCount, start : s, end : e});
-		++lineCount;
-		i = e + 1;
-		s = i;
-		break;
-	default:
-		++i;
-	}
-	this.linesInfo.push({ number : lineCount, start : s, end : i});
-};
-json2object_PositionUtils.__name__ = true;
-json2object_PositionUtils.prototype = {
-	convertPosition: function(position) {
-		var min = position.min;
-		var max = position.max;
-		var pos = { file : position.file, min : min + 1, max : max + 1, lines : []};
-		var bounds_min = 0;
-		var bounds_max = this.linesInfo.length - 1;
-		if(min > this.linesInfo[0].end) {
-			while(bounds_max > bounds_min) {
-				var i = (bounds_min + bounds_max) / 2 | 0;
-				var line = this.linesInfo[i];
-				if(line.start == min) {
-					bounds_min = i;
-					bounds_max = i;
-				}
-				if(line.end < min) {
-					bounds_min = i + 1;
-				}
-				if(line.start > min || line.end >= min && line.start < min) {
-					bounds_max = i;
-				}
+khm_json_JsonReader.__name__ = true;
+khm_json_JsonReader.prototype = {
+	skipWhitespace: function() {
+		while(this.pos < this.len) {
+			var c = this.src.charCodeAt(this.pos);
+			if(c > 32) {
+				break;
 			}
+			if(c != 32 && c != 9 && c != 13 && c != 10) {
+				this.die("JSON whitespace");
+			}
+			this.pos++;
 		}
-		var _g = bounds_min;
-		var _g1 = this.linesInfo.length;
+	}
+	,finish: function() {
+		this.skipWhitespace();
+		if(this.pos < this.len) {
+			this.die("end of input");
+		}
+	}
+	,allow: function(c) {
+		this.skipWhitespace();
+		if(this.pos < this.len && this.src.charCodeAt(this.pos) == c) {
+			this.pos++;
+			return true;
+		}
+		return false;
+	}
+	,expect: function(c) {
+		this.skipWhitespace();
+		if(this.pos >= this.len || this.src.charCodeAt(this.pos) != c) {
+			this.die(String.fromCodePoint(c));
+		}
+		this.pos++;
+	}
+	,startObject: function() {
+		this.expect(123);
+		return !this.allow(125);
+	}
+	,nextKey: function() {
+		this.skipWhitespace();
+		if(this.pos >= this.len || this.src.charCodeAt(this.pos) != 34) {
+			this.die("\"");
+		}
+		this.pos++;
+		this.keyStart = this.pos;
+		this.keyStr = null;
+		while(this.pos < this.len) {
+			var c = this.src.charCodeAt(this.pos);
+			if(c < 32) {
+				this.die("escaped control character");
+			}
+			if(c == 34) {
+				this.keyLen = this.pos - this.keyStart;
+				this.pos++;
+				if(this.pos < this.len && this.src.charCodeAt(this.pos) == 58) {
+					this.pos++;
+					return;
+				}
+				this.expect(58);
+				return;
+			}
+			if(c == 92) {
+				this.keyStr = this.readEscapedString(this.keyStart);
+				this.keyLen = this.keyStr.length;
+				this.expect(58);
+				return;
+			}
+			this.pos++;
+		}
+		this.die("closing quote \"");
+	}
+	,matchKey: function(expected) {
+		if(this.keyStr != null) {
+			return this.keyStr == expected;
+		}
+		if(this.keyLen != expected.length) {
+			return false;
+		}
+		var _g = 0;
+		var _g1 = this.keyLen;
 		while(_g < _g1) {
-			var line = this.linesInfo[_g++];
-			if(line.start <= min && line.end >= max) {
-				pos.lines.push({ number : line.number + 1, start : min - line.start + 1, end : max - line.start + 1});
-				break;
-			}
-			if(line.start <= min && min <= line.end) {
-				pos.lines.push({ number : line.number + 1, start : min - line.start + 1, end : line.end + 1});
-			}
-			if(line.start <= max && max <= line.end) {
-				pos.lines.push({ number : line.number + 1, start : line.start + 1, end : max - line.start + 1});
-			}
-			if(line.start >= max || line.end >= max) {
-				break;
+			var i = _g++;
+			if(this.src.charCodeAt(this.keyStart + i) != expected.charCodeAt(i)) {
+				return false;
 			}
 		}
-		return pos;
+		return true;
 	}
-	,__class__: json2object_PositionUtils
+	,missingField: function(seen,names) {
+		var _g = 0;
+		var _g1 = names.length;
+		while(_g < _g1) {
+			var i = _g++;
+			if((seen & 1 << i) == 0) {
+				this.die("field \"" + names[i] + "\"");
+			}
+		}
+	}
+	,hasMoreFields: function() {
+		if(this.allow(44)) {
+			return true;
+		}
+		this.expect(125);
+		return false;
+	}
+	,startArray: function() {
+		this.expect(91);
+		return !this.allow(93);
+	}
+	,hasMoreElements: function() {
+		if(this.allow(44)) {
+			return true;
+		}
+		this.expect(93);
+		return false;
+	}
+	,allowNull: function() {
+		this.skipWhitespace();
+		if(this.pos + 3 < this.len && this.src.charCodeAt(this.pos) == 110 && this.src.charCodeAt(this.pos + 1) == 117 && this.src.charCodeAt(this.pos + 2) == 108 && this.src.charCodeAt(this.pos + 3) == 108) {
+			this.pos += 4;
+			return true;
+		}
+		return false;
+	}
+	,parseBool: function() {
+		this.skipWhitespace();
+		if(this.pos + 3 < this.len && this.src.charCodeAt(this.pos) == 116 && this.src.charCodeAt(this.pos + 1) == 114 && this.src.charCodeAt(this.pos + 2) == 117 && this.src.charCodeAt(this.pos + 3) == 101) {
+			this.pos += 4;
+			return true;
+		}
+		if(this.pos + 4 < this.len && this.src.charCodeAt(this.pos) == 102 && this.src.charCodeAt(this.pos + 1) == 97 && this.src.charCodeAt(this.pos + 2) == 108 && this.src.charCodeAt(this.pos + 3) == 115 && this.src.charCodeAt(this.pos + 4) == 101) {
+			this.pos += 5;
+			return false;
+		}
+		return this.die("boolean (true or false)");
+	}
+	,readIntegerPart: function() {
+		if(this.pos >= this.len) {
+			return this.die("digit");
+		}
+		var c = this.src.charCodeAt(this.pos);
+		if(c < 48 || c > 57) {
+			return this.die("digit");
+		}
+		var value = c - 48;
+		this.pos++;
+		if(value == 0) {
+			if(this.pos < this.len) {
+				c = this.src.charCodeAt(this.pos);
+				if(c >= 48 && c <= 57) {
+					this.die("number without a leading zero");
+				}
+			}
+			return 0;
+		}
+		while(this.pos < this.len) {
+			c = this.src.charCodeAt(this.pos);
+			if(c < 48 || c > 57) {
+				break;
+			}
+			value = value * 10.0 + (c - 48);
+			this.pos++;
+		}
+		return value;
+	}
+	,parseInt: function() {
+		var neg = this.allow(45);
+		var start = this.pos;
+		var value = this.readIntegerPart();
+		if(this.pos < this.len) {
+			var c = this.src.charCodeAt(this.pos);
+			if(c == 46) {
+				return this.die("integer");
+			}
+			if(c == 101 || c == 69) {
+				this.pos = start;
+				value = this.parseFloat();
+				if(value % 1 != 0) {
+					return this.die("integer");
+				}
+			}
+		}
+		if(value > (neg ? 2147483648.0 : 2147483647.0)) {
+			return this.die("signed 32-bit integer");
+		}
+		return (neg ? -value : value) | 0;
+	}
+	,parseFloat: function() {
+		var neg = this.allow(45);
+		var start = neg ? this.pos - 1 : this.pos;
+		var value = this.readIntegerPart();
+		var scale = 0.0;
+		if(this.pos < this.len && this.src.charCodeAt(this.pos) == 46) {
+			this.pos++;
+			var first = this.pos;
+			while(this.pos < this.len) {
+				var c = this.src.charCodeAt(this.pos);
+				if(c < 48 || c > 57) {
+					break;
+				}
+				value = value * 10.0 + (c - 48);
+				this.pos++;
+			}
+			if(first == this.pos) {
+				this.die("digits after decimal point");
+			}
+			scale = first - this.pos;
+		}
+		if(this.pos < this.len) {
+			var c = this.src.charCodeAt(this.pos);
+			if(c == 101 || c == 69) {
+				this.pos++;
+				var sign = this.pos < this.len ? this.src.charCodeAt(this.pos) : -1;
+				if(sign == 43 || sign == 45) {
+					this.pos++;
+				}
+				var first = this.pos;
+				var exponent = 0.0;
+				while(this.pos < this.len) {
+					var digit = this.src.charCodeAt(this.pos);
+					if(digit < 48 || digit > 57) {
+						break;
+					}
+					exponent = exponent * 10 + (digit - 48);
+					this.pos++;
+				}
+				if(first == this.pos) {
+					this.die("exponent digits");
+				}
+				scale += sign == 45 ? -exponent : exponent;
+			}
+		}
+		if(value < 9007199254740992.0 && scale >= -22 && scale <= 22) {
+			if(scale < 0) {
+				value /= khm_json_JsonReader.POW10[-scale | 0];
+			} else if(scale > 0) {
+				value *= khm_json_JsonReader.POW10[scale | 0];
+			}
+			if(neg) {
+				return -value;
+			} else {
+				return value;
+			}
+		}
+		var result = parseFloat(this.src.substring(start,this.pos));
+		if(!isFinite(result)) {
+			this.die("finite number");
+		}
+		return result;
+	}
+	,parseString: function() {
+		this.skipWhitespace();
+		if(this.pos >= this.len || this.src.charCodeAt(this.pos) != 34) {
+			this.die("\"");
+		}
+		this.pos++;
+		var start = this.pos;
+		while(this.pos < this.len) {
+			var c = this.src.charCodeAt(this.pos);
+			if(c < 32) {
+				this.die("escaped control character");
+			}
+			if(c == 34) {
+				var res = this.src.substring(start,this.pos);
+				this.pos++;
+				return res;
+			}
+			if(c == 92) {
+				return this.readEscapedString(start);
+			}
+			this.pos++;
+		}
+		return this.die("closing quote \"");
+	}
+	,readEscapedString: function(start) {
+		var buf_b = "";
+		while(this.pos < this.len) {
+			var c = this.src.charCodeAt(this.pos);
+			if(c < 32) {
+				this.die("escaped control character");
+			}
+			if(c == 34 || c == 92) {
+				if(this.pos > start) {
+					var s = this.src;
+					var len = this.pos - start;
+					buf_b += len == null ? HxOverrides.substr(s,start,null) : HxOverrides.substr(s,start,len);
+				}
+				this.pos++;
+				if(c == 34) {
+					return buf_b;
+				}
+				if(this.pos == this.len) {
+					break;
+				}
+				var esc = this.src.charCodeAt(this.pos++);
+				switch(esc) {
+				case 34:case 47:case 92:
+					buf_b += String.fromCodePoint(esc);
+					break;
+				case 98:
+					buf_b += String.fromCodePoint(8);
+					break;
+				case 102:
+					buf_b += String.fromCodePoint(12);
+					break;
+				case 110:
+					buf_b += String.fromCodePoint(10);
+					break;
+				case 114:
+					buf_b += String.fromCodePoint(13);
+					break;
+				case 116:
+					buf_b += String.fromCodePoint(9);
+					break;
+				case 117:
+					var c1 = this.readHexEscape();
+					buf_b += String.fromCodePoint(c1);
+					break;
+				default:
+					this.pos--;
+					this.die("valid escape character");
+				}
+				start = this.pos;
+			} else {
+				this.pos++;
+			}
+		}
+		return this.die("closing quote \"");
+	}
+	,readHexEscape: function() {
+		var code = 0;
+		var _g = 0;
+		while(_g < 4) {
+			++_g;
+			if(this.pos == this.len) {
+				return this.die("valid hex unicode escape \\uXXXX");
+			}
+			var c = this.src.charCodeAt(this.pos);
+			var digit;
+			if(c >= 48 && c <= 57) {
+				digit = c - 48;
+			} else if(c >= 97 && c <= 102) {
+				digit = c - 97 + 10;
+			} else if(c >= 65 && c <= 70) {
+				digit = c - 65 + 10;
+			} else {
+				return this.die("valid hex unicode escape \\uXXXX");
+			}
+			code = code << 4 | digit;
+			this.pos++;
+		}
+		return code;
+	}
+	,mark: function(seen,bit) {
+		if((seen & bit) != 0) {
+			this.invalidField("duplicate");
+		}
+		return seen | bit;
+	}
+	,invalidField: function(reason) {
+		var tmp = this.keyStr;
+		var key = tmp != null ? tmp : HxOverrides.substr(this.src,this.keyStart,this.keyLen);
+		this.pos = this.keyStart - 1;
+		this.error("" + reason + " field \"" + key + "\"");
+	}
+	,die: function(expected) {
+		return this.error("expected " + expected + ", found " + (this.pos < this.len ? "\"" + this.src.charAt(this.pos) + "\" (code " + this.src.charCodeAt(this.pos) + ")" : "end of input"));
+	}
+	,error: function(message) {
+		var line = 1;
+		var lineStart = 0;
+		var _g = 0;
+		var _g1 = this.pos;
+		while(_g < _g1) {
+			var i = _g++;
+			if(this.src.charCodeAt(i) == 10) {
+				++line;
+				lineStart = i + 1;
+			}
+		}
+		throw haxe_Exception.thrown("JSON parse error at line " + line + ", col " + (this.pos - lineStart + 1) + ": " + message);
+	}
 };
+var khm_json_JsonWriter = function() {
+	this.buf = new StringBuf();
+};
+khm_json_JsonWriter.__name__ = true;
+khm_json_JsonWriter.prototype = {
+	add: function(s) {
+		this.buf.b += s == null ? "null" : "" + s;
+	}
+	,writeInt: function(v) {
+		this.buf.b += v == null ? "null" : "" + v;
+	}
+	,writeFloat: function(v) {
+		if(!isFinite(v)) {
+			this.buf.b += "null";
+		} else {
+			this.buf.b += v == null ? "null" : "" + v;
+		}
+	}
+	,writeBool: function(b) {
+		this.buf.b += b ? "true" : "false";
+	}
+	,writeJson: function(d) {
+		if(d == null) {
+			this.buf.b += "null";
+			return;
+		}
+		this.add(JSON.stringify(d));
+	}
+	,get: function() {
+		return this.buf.b;
+	}
+};
+var khm_json_generated_Parser_$SetupAdminRequest_$f3c29c08 = function(src) {
+	khm_json_JsonReader.call(this,src);
+};
+khm_json_generated_Parser_$SetupAdminRequest_$f3c29c08.__name__ = true;
+khm_json_generated_Parser_$SetupAdminRequest_$f3c29c08.__super__ = khm_json_JsonReader;
+khm_json_generated_Parser_$SetupAdminRequest_$f3c29c08.prototype = $extend(khm_json_JsonReader.prototype,{
+	_read_SetupAdminRequest: function() {
+		var _v_name = null;
+		var seen_n = 0;
+		var _v_password = null;
+		var _v_passwordConfirmation = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("name")) {
+					seen_n = this.mark(seen_n,1);
+					_v_name = this.parseString();
+				} else if(this.matchKey("password")) {
+					seen_n = this.mark(seen_n,2);
+					_v_password = this.parseString();
+				} else if(this.matchKey("passwordConfirmation")) {
+					seen_n = this.mark(seen_n,4);
+					_v_passwordConfirmation = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_n != 7) {
+			this.missingField(seen_n,["name","password","passwordConfirmation"]);
+		}
+		return { name : _v_name, password : _v_password, passwordConfirmation : _v_passwordConfirmation};
+	}
+	,parseRoot: function() {
+		var __res = this._read_SetupAdminRequest();
+		this.finish();
+		return __res;
+	}
+});
+var khm_json_generated_Parser_$WsEvent_$5f812aff = function(src) {
+	khm_json_JsonReader.call(this,src);
+};
+khm_json_generated_Parser_$WsEvent_$5f812aff.__name__ = true;
+khm_json_generated_Parser_$WsEvent_$5f812aff.__super__ = khm_json_JsonReader;
+khm_json_generated_Parser_$WsEvent_$5f812aff.prototype = $extend(khm_json_JsonReader.prototype,{
+	_read_VideoItem: function() {
+		var _v_author = null;
+		var seen_a = 0;
+		var _v_doCache = false;
+		var _v_duration = 0.0;
+		var _v_isIncomplete = null;
+		var seen_i = 0;
+		var _v_isTemp = false;
+		var _v_playerType = null;
+		var _v_subs = null;
+		var _v_title = null;
+		var _v_url = null;
+		var _v_voiceOverTrack = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				switch(this.keyLen) {
+				case 3:
+					if(this.matchKey("url")) {
+						seen_a = this.mark(seen_a,64);
+						_v_url = this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 4:
+					if(this.matchKey("subs")) {
+						seen_i = this.mark(seen_i,2);
+						_v_subs = this.allowNull() ? null : this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 5:
+					if(this.matchKey("title")) {
+						seen_a = this.mark(seen_a,32);
+						_v_title = this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 6:
+					if(this.matchKey("author")) {
+						seen_a = this.mark(seen_a,1);
+						_v_author = this.parseString();
+					} else if(this.matchKey("isTemp")) {
+						seen_a = this.mark(seen_a,8);
+						_v_isTemp = this.parseBool();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 7:
+					if(this.matchKey("doCache")) {
+						seen_a = this.mark(seen_a,2);
+						_v_doCache = this.parseBool();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 8:
+					if(this.matchKey("duration")) {
+						seen_a = this.mark(seen_a,4);
+						_v_duration = this.parseFloat();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 10:
+					if(this.matchKey("playerType")) {
+						seen_a = this.mark(seen_a,16);
+						var __value = this.parseString();
+						switch(__value) {
+						case "IframeType":case "RawType":case "VimeoType":case "VkType":case "YoutubeType":
+							_v_playerType = __value;
+							break;
+						default:
+							_v_playerType = this.die("declared PlayerType value");
+						}
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 12:
+					if(this.matchKey("isIncomplete")) {
+						seen_i = this.mark(seen_i,1);
+						_v_isIncomplete = this.allowNull() ? null : this.parseBool();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 14:
+					if(this.matchKey("voiceOverTrack")) {
+						seen_i = this.mark(seen_i,4);
+						_v_voiceOverTrack = this.allowNull() ? null : this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				default:
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_a != 127) {
+			this.missingField(seen_a,["author","doCache","duration","isTemp","playerType","title","url"]);
+		}
+		return { author : _v_author, doCache : _v_doCache, duration : _v_duration, isIncomplete : _v_isIncomplete, isTemp : _v_isTemp, playerType : _v_playerType, subs : _v_subs, title : _v_title, url : _v_url, voiceOverTrack : _v_voiceOverTrack};
+	}
+	,_read_updatePlaylist: function() {
+		var _v_videoList = null;
+		var seen_v = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("videoList")) {
+					seen_v = this.mark(seen_v,1);
+					var __arr = [];
+					if(this.startArray()) {
+						do __arr.push(this._read_VideoItem()); while(this.hasMoreElements());
+					}
+					_v_videoList = __arr;
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_v != 1) {
+			this.missingField(seen_v,["videoList"]);
+		}
+		return { videoList : _v_videoList};
+	}
+	,_read_ClientData: function() {
+		var _v_group = 0;
+		var seen_g = 0;
+		var _v_name = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("group")) {
+					seen_g = this.mark(seen_g,1);
+					_v_group = this.parseInt();
+				} else if(this.matchKey("name")) {
+					seen_g = this.mark(seen_g,2);
+					_v_name = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_g != 3) {
+			this.missingField(seen_g,["group","name"]);
+		}
+		return { group : _v_group, name : _v_name};
+	}
+	,_read_updateClients: function() {
+		var _v_clients = null;
+		var seen_c = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("clients")) {
+					seen_c = this.mark(seen_c,1);
+					var __arr = [];
+					if(this.startArray()) {
+						do __arr.push(this._read_ClientData()); while(this.hasMoreElements());
+					}
+					_v_clients = __arr;
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_c != 1) {
+			this.missingField(seen_c,["clients"]);
+		}
+		return { clients : _v_clients};
+	}
+	,_read_togglePlaylistLock: function() {
+		var _v_isOpen = false;
+		var seen_i = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("isOpen")) {
+					seen_i = this.mark(seen_i,1);
+					_v_isOpen = this.parseBool();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_i != 1) {
+			this.missingField(seen_i,["isOpen"]);
+		}
+		return { isOpen : _v_isOpen};
+	}
+	,_read_toggleItemType: function() {
+		var _v_all = null;
+		var seen_a = 0;
+		var _v_pos = 0;
+		var seen_p = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("all")) {
+					seen_a = this.mark(seen_a,1);
+					_v_all = this.allowNull() ? null : this.parseBool();
+				} else if(this.matchKey("pos")) {
+					seen_p = this.mark(seen_p,1);
+					_v_pos = this.parseInt();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_p != 1) {
+			this.missingField(seen_p,["pos"]);
+		}
+		return { all : _v_all, pos : _v_pos};
+	}
+	,_read_skipVideoStats: function() {
+		var _v_required = 0;
+		var seen_r = 0;
+		var _v_total = 0;
+		var _v_voted = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("required")) {
+					seen_r = this.mark(seen_r,1);
+					_v_required = this.parseInt();
+				} else if(this.matchKey("total")) {
+					seen_r = this.mark(seen_r,2);
+					_v_total = this.parseInt();
+				} else if(this.matchKey("voted")) {
+					seen_r = this.mark(seen_r,4);
+					_v_voted = this.parseInt();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_r != 7) {
+			this.missingField(seen_r,["required","total","voted"]);
+		}
+		return { required : _v_required, total : _v_total, voted : _v_voted};
+	}
+	,_read_skipVideo: function() {
+		var _v_url = null;
+		var seen_u = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("url")) {
+					seen_u = this.mark(seen_u,1);
+					_v_url = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_u != 1) {
+			this.missingField(seen_u,["url"]);
+		}
+		return { url : _v_url};
+	}
+	,_read_setTime: function() {
+		var _v_time = 0.0;
+		var seen_t = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("time")) {
+					seen_t = this.mark(seen_t,1);
+					_v_time = this.parseFloat();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_t != 1) {
+			this.missingField(seen_t,["time"]);
+		}
+		return { time : _v_time};
+	}
+	,_read_setRate: function() {
+		var _v_rate = 0.0;
+		var seen_r = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("rate")) {
+					seen_r = this.mark(seen_r,1);
+					_v_rate = this.parseFloat();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_r != 1) {
+			this.missingField(seen_r,["rate"]);
+		}
+		return { rate : _v_rate};
+	}
+	,_read_setNextItem: function() {
+		var _v_pos = 0;
+		var seen_p = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("pos")) {
+					seen_p = this.mark(seen_p,1);
+					_v_pos = this.parseInt();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_p != 1) {
+			this.missingField(seen_p,["pos"]);
+		}
+		return { pos : _v_pos};
+	}
+	,_read_setLeader: function() {
+		var _v_clientName = null;
+		var seen_c = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("clientName")) {
+					seen_c = this.mark(seen_c,1);
+					_v_clientName = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_c != 1) {
+			this.missingField(seen_c,["clientName"]);
+		}
+		return { clientName : _v_clientName};
+	}
+	,_read_serverMessage: function() {
+		var _v_textId = null;
+		var seen_t = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("textId")) {
+					seen_t = this.mark(seen_t,1);
+					_v_textId = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_t != 1) {
+			this.missingField(seen_t,["textId"]);
+		}
+		return { textId : _v_textId};
+	}
+	,_read_progress: function() {
+		var _v_data = null;
+		var seen_d = 0;
+		var _v_ratio = 0.0;
+		var seen_r = 0;
+		var _v_type = null;
+		var _v_url = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("data")) {
+					seen_d = this.mark(seen_d,1);
+					_v_data = this.allowNull() ? null : this.parseString();
+				} else if(this.matchKey("ratio")) {
+					seen_r = this.mark(seen_r,1);
+					_v_ratio = this.parseFloat();
+				} else if(this.matchKey("type")) {
+					seen_r = this.mark(seen_r,2);
+					var __value = this.parseString();
+					switch(__value) {
+					case "Caching":case "Canceled":case "Completed":case "Downloading":case "Uploading":
+						_v_type = __value;
+						break;
+					default:
+						_v_type = this.die("declared ProgressType value");
+					}
+				} else if(this.matchKey("url")) {
+					seen_d = this.mark(seen_d,2);
+					_v_url = this.allowNull() ? null : this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_r != 3) {
+			this.missingField(seen_r,["ratio","type"]);
+		}
+		return { data : _v_data, ratio : _v_ratio, type : _v_type, url : _v_url};
+	}
+	,_read_message: function() {
+		var _v_clientName = null;
+		var seen_c = 0;
+		var _v_text = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("clientName")) {
+					seen_c = this.mark(seen_c,1);
+					_v_clientName = this.parseString();
+				} else if(this.matchKey("text")) {
+					seen_c = this.mark(seen_c,2);
+					_v_text = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_c != 3) {
+			this.missingField(seen_c,["clientName","text"]);
+		}
+		return { clientName : _v_clientName, text : _v_text};
+	}
+	,_read_logout: function() {
+		var _v_clientName = null;
+		var seen_c = 0;
+		var _v_clients = null;
+		var _v_oldClientName = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("clientName")) {
+					seen_c = this.mark(seen_c,1);
+					_v_clientName = this.parseString();
+				} else if(this.matchKey("clients")) {
+					seen_c = this.mark(seen_c,2);
+					var __arr = [];
+					if(this.startArray()) {
+						do __arr.push(this._read_ClientData()); while(this.hasMoreElements());
+					}
+					_v_clients = __arr;
+				} else if(this.matchKey("oldClientName")) {
+					seen_c = this.mark(seen_c,4);
+					_v_oldClientName = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_c != 7) {
+			this.missingField(seen_c,["clientName","clients","oldClientName"]);
+		}
+		return { clientName : _v_clientName, clients : _v_clients, oldClientName : _v_oldClientName};
+	}
+	,_read_login: function() {
+		var _v_clientName = null;
+		var seen_c = 0;
+		var _v_clients = null;
+		var seen_c_1 = 0;
+		var _v_isUnknownClient = null;
+		var _v_passHash = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("clientName")) {
+					seen_c = this.mark(seen_c,1);
+					_v_clientName = this.parseString();
+				} else if(this.matchKey("clients")) {
+					seen_c_1 = this.mark(seen_c_1,1);
+					if(this.allowNull()) {
+						_v_clients = null;
+					} else {
+						var __arr = [];
+						if(this.startArray()) {
+							do __arr.push(this._read_ClientData()); while(this.hasMoreElements());
+						}
+						_v_clients = __arr;
+					}
+				} else if(this.matchKey("isUnknownClient")) {
+					seen_c_1 = this.mark(seen_c_1,2);
+					_v_isUnknownClient = this.allowNull() ? null : this.parseBool();
+				} else if(this.matchKey("passHash")) {
+					seen_c_1 = this.mark(seen_c_1,4);
+					_v_passHash = this.allowNull() ? null : this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_c != 1) {
+			this.missingField(seen_c,["clientName"]);
+		}
+		return { clientName : _v_clientName, clients : _v_clients, isUnknownClient : _v_isUnknownClient, passHash : _v_passHash};
+	}
+	,_read_kickClient: function() {
+		var _v_name = null;
+		var seen_n = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("name")) {
+					seen_n = this.mark(seen_n,1);
+					_v_name = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_n != 1) {
+			this.missingField(seen_n,["name"]);
+		}
+		return { name : _v_name};
+	}
+	,_read_GetTimeEvent: function() {
+		var _v_paused = null;
+		var seen_p = 0;
+		var _v_pausedByServer = null;
+		var _v_rate = null;
+		var _v_time = 0.0;
+		var seen_t = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("paused")) {
+					seen_p = this.mark(seen_p,1);
+					_v_paused = this.allowNull() ? null : this.parseBool();
+				} else if(this.matchKey("pausedByServer")) {
+					seen_p = this.mark(seen_p,2);
+					_v_pausedByServer = this.allowNull() ? null : this.parseBool();
+				} else if(this.matchKey("rate")) {
+					seen_p = this.mark(seen_p,4);
+					_v_rate = this.allowNull() ? null : this.parseFloat();
+				} else if(this.matchKey("time")) {
+					seen_t = this.mark(seen_t,1);
+					_v_time = this.parseFloat();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_t != 1) {
+			this.missingField(seen_t,["time"]);
+		}
+		return { paused : _v_paused, pausedByServer : _v_pausedByServer, rate : _v_rate, time : _v_time};
+	}
+	,_read_dump: function() {
+		var _v_data = null;
+		var seen_d = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("data")) {
+					seen_d = this.mark(seen_d,1);
+					_v_data = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_d != 1) {
+			this.missingField(seen_d,["data"]);
+		}
+		return { data : _v_data};
+	}
+	,_read_Message: function() {
+		var _v_name = null;
+		var seen_n = 0;
+		var _v_text = null;
+		var _v_time = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("name")) {
+					seen_n = this.mark(seen_n,1);
+					_v_name = this.parseString();
+				} else if(this.matchKey("text")) {
+					seen_n = this.mark(seen_n,2);
+					_v_text = this.parseString();
+				} else if(this.matchKey("time")) {
+					seen_n = this.mark(seen_n,4);
+					_v_time = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_n != 7) {
+			this.missingField(seen_n,["name","text","time"]);
+		}
+		return { name : _v_name, text : _v_text, time : _v_time};
+	}
+	,_read_Permissions: function() {
+		var _v_admin = null;
+		var seen_a = 0;
+		var _v_banned = null;
+		var _v_guest = null;
+		var _v_leader = null;
+		var _v_user = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("admin")) {
+					seen_a = this.mark(seen_a,1);
+					var __arr = [];
+					if(this.startArray()) {
+						do {
+							var __value = this.parseString();
+							var _v_admin1;
+							switch(__value) {
+							case "addVideo":case "admin":case "banClient":case "changeOrder":case "clearChat":case "guest":case "leader":case "lockPlaylist":case "removeVideo":case "requestLeader":case "rewind":case "setLeader":case "toggleItemType":case "user":case "writeChat":
+								_v_admin1 = __value;
+								break;
+							default:
+								_v_admin1 = this.die("declared Permission value");
+							}
+							__arr.push(_v_admin1);
+						} while(this.hasMoreElements());
+					}
+					_v_admin = __arr;
+				} else if(this.matchKey("banned")) {
+					seen_a = this.mark(seen_a,2);
+					var __arr1 = [];
+					if(this.startArray()) {
+						do {
+							var __value1 = this.parseString();
+							var _v_banned1;
+							switch(__value1) {
+							case "addVideo":case "admin":case "banClient":case "changeOrder":case "clearChat":case "guest":case "leader":case "lockPlaylist":case "removeVideo":case "requestLeader":case "rewind":case "setLeader":case "toggleItemType":case "user":case "writeChat":
+								_v_banned1 = __value1;
+								break;
+							default:
+								_v_banned1 = this.die("declared Permission value");
+							}
+							__arr1.push(_v_banned1);
+						} while(this.hasMoreElements());
+					}
+					_v_banned = __arr1;
+				} else if(this.matchKey("guest")) {
+					seen_a = this.mark(seen_a,4);
+					var __arr2 = [];
+					if(this.startArray()) {
+						do {
+							var __value2 = this.parseString();
+							var _v_guest1;
+							switch(__value2) {
+							case "addVideo":case "admin":case "banClient":case "changeOrder":case "clearChat":case "guest":case "leader":case "lockPlaylist":case "removeVideo":case "requestLeader":case "rewind":case "setLeader":case "toggleItemType":case "user":case "writeChat":
+								_v_guest1 = __value2;
+								break;
+							default:
+								_v_guest1 = this.die("declared Permission value");
+							}
+							__arr2.push(_v_guest1);
+						} while(this.hasMoreElements());
+					}
+					_v_guest = __arr2;
+				} else if(this.matchKey("leader")) {
+					seen_a = this.mark(seen_a,8);
+					var __arr3 = [];
+					if(this.startArray()) {
+						do {
+							var __value3 = this.parseString();
+							var _v_leader1;
+							switch(__value3) {
+							case "addVideo":case "admin":case "banClient":case "changeOrder":case "clearChat":case "guest":case "leader":case "lockPlaylist":case "removeVideo":case "requestLeader":case "rewind":case "setLeader":case "toggleItemType":case "user":case "writeChat":
+								_v_leader1 = __value3;
+								break;
+							default:
+								_v_leader1 = this.die("declared Permission value");
+							}
+							__arr3.push(_v_leader1);
+						} while(this.hasMoreElements());
+					}
+					_v_leader = __arr3;
+				} else if(this.matchKey("user")) {
+					seen_a = this.mark(seen_a,16);
+					var __arr4 = [];
+					if(this.startArray()) {
+						do {
+							var __value4 = this.parseString();
+							var _v_user1;
+							switch(__value4) {
+							case "addVideo":case "admin":case "banClient":case "changeOrder":case "clearChat":case "guest":case "leader":case "lockPlaylist":case "removeVideo":case "requestLeader":case "rewind":case "setLeader":case "toggleItemType":case "user":case "writeChat":
+								_v_user1 = __value4;
+								break;
+							default:
+								_v_user1 = this.die("declared Permission value");
+							}
+							__arr4.push(_v_user1);
+						} while(this.hasMoreElements());
+					}
+					_v_user = __arr4;
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_a != 31) {
+			this.missingField(seen_a,["admin","banned","guest","leader","user"]);
+		}
+		return { admin : _v_admin, banned : _v_banned, guest : _v_guest, leader : _v_leader, user : _v_user};
+	}
+	,_read_Filter: function() {
+		var _v_flags = null;
+		var seen_f = 0;
+		var _v_name = null;
+		var _v_regex = null;
+		var _v_replace = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("flags")) {
+					seen_f = this.mark(seen_f,1);
+					_v_flags = this.parseString();
+				} else if(this.matchKey("name")) {
+					seen_f = this.mark(seen_f,2);
+					_v_name = this.parseString();
+				} else if(this.matchKey("regex")) {
+					seen_f = this.mark(seen_f,4);
+					_v_regex = this.parseString();
+				} else if(this.matchKey("replace")) {
+					seen_f = this.mark(seen_f,8);
+					_v_replace = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_f != 15) {
+			this.missingField(seen_f,["flags","name","regex","replace"]);
+		}
+		return { flags : _v_flags, name : _v_name, regex : _v_regex, replace : _v_replace};
+	}
+	,_read_Emote: function() {
+		var _v_image = null;
+		var seen_i = 0;
+		var _v_name = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("image")) {
+					seen_i = this.mark(seen_i,1);
+					_v_image = this.parseString();
+				} else if(this.matchKey("name")) {
+					seen_i = this.mark(seen_i,2);
+					_v_name = this.parseString();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_i != 3) {
+			this.missingField(seen_i,["image","name"]);
+		}
+		return { image : _v_image, name : _v_name};
+	}
+	,_read_Config: function() {
+		var _v_channelName = null;
+		var seen_c = 0;
+		var _v_emotes = null;
+		var seen_e = 0;
+		var _v_filters = null;
+		var seen_f = 0;
+		var _v_isVerbose = null;
+		var seen_i = 0;
+		var _v_maxLoginLength = 0;
+		var seen_m = 0;
+		var _v_maxMessageLength = 0;
+		var _v_permissions = null;
+		var seen_p = 0;
+		var _v_port = 0;
+		var _v_requestLeaderOnPause = false;
+		var seen_r = 0;
+		var _v_salt = null;
+		var seen_s = 0;
+		var _v_serverVersion = null;
+		var _v_templateUrl = null;
+		var seen_t = 0;
+		var _v_totalVideoLimit = 0;
+		var _v_unpauseWithoutLeader = false;
+		var seen_u = 0;
+		var _v_userVideoLimit = 0;
+		var _v_voteSkipRatio = 0.0;
+		var seen_v = 0;
+		var _v_youtubeApiKey = null;
+		var seen_y = 0;
+		var _v_youtubePlaylistLimit = 0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				switch(this.keyLen) {
+				case 4:
+					if(this.matchKey("port")) {
+						seen_p = this.mark(seen_p,2);
+						_v_port = this.parseInt();
+					} else if(this.matchKey("salt")) {
+						seen_s = this.mark(seen_s,1);
+						_v_salt = this.allowNull() ? null : this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 6:
+					if(this.matchKey("emotes")) {
+						seen_e = this.mark(seen_e,1);
+						var __arr = [];
+						if(this.startArray()) {
+							do __arr.push(this._read_Emote()); while(this.hasMoreElements());
+						}
+						_v_emotes = __arr;
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 7:
+					if(this.matchKey("filters")) {
+						seen_f = this.mark(seen_f,1);
+						var __arr1 = [];
+						if(this.startArray()) {
+							do __arr1.push(this._read_Filter()); while(this.hasMoreElements());
+						}
+						_v_filters = __arr1;
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 9:
+					if(this.matchKey("isVerbose")) {
+						seen_i = this.mark(seen_i,1);
+						_v_isVerbose = this.allowNull() ? null : this.parseBool();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 11:
+					if(this.matchKey("channelName")) {
+						seen_c = this.mark(seen_c,1);
+						_v_channelName = this.parseString();
+					} else if(this.matchKey("permissions")) {
+						seen_p = this.mark(seen_p,1);
+						_v_permissions = this._read_Permissions();
+					} else if(this.matchKey("templateUrl")) {
+						seen_t = this.mark(seen_t,1);
+						_v_templateUrl = this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 13:
+					if(this.matchKey("serverVersion")) {
+						seen_s = this.mark(seen_s,2);
+						_v_serverVersion = this.allowNull() ? null : this.parseInt();
+					} else if(this.matchKey("voteSkipRatio")) {
+						seen_v = this.mark(seen_v,1);
+						_v_voteSkipRatio = this.parseFloat();
+					} else if(this.matchKey("youtubeApiKey")) {
+						seen_y = this.mark(seen_y,1);
+						_v_youtubeApiKey = this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 14:
+					if(this.matchKey("maxLoginLength")) {
+						seen_m = this.mark(seen_m,1);
+						_v_maxLoginLength = this.parseInt();
+					} else if(this.matchKey("userVideoLimit")) {
+						seen_u = this.mark(seen_u,2);
+						_v_userVideoLimit = this.parseInt();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 15:
+					if(this.matchKey("totalVideoLimit")) {
+						seen_t = this.mark(seen_t,2);
+						_v_totalVideoLimit = this.parseInt();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 16:
+					if(this.matchKey("maxMessageLength")) {
+						seen_m = this.mark(seen_m,2);
+						_v_maxMessageLength = this.parseInt();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 20:
+					if(this.matchKey("requestLeaderOnPause")) {
+						seen_r = this.mark(seen_r,1);
+						_v_requestLeaderOnPause = this.parseBool();
+					} else if(this.matchKey("unpauseWithoutLeader")) {
+						seen_u = this.mark(seen_u,1);
+						_v_unpauseWithoutLeader = this.parseBool();
+					} else if(this.matchKey("youtubePlaylistLimit")) {
+						seen_y = this.mark(seen_y,2);
+						_v_youtubePlaylistLimit = this.parseInt();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				default:
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_c != 1) {
+			this.missingField(seen_c,["channelName"]);
+		}
+		if(seen_e != 1) {
+			this.missingField(seen_e,["emotes"]);
+		}
+		if(seen_f != 1) {
+			this.missingField(seen_f,["filters"]);
+		}
+		if(seen_m != 3) {
+			this.missingField(seen_m,["maxLoginLength","maxMessageLength"]);
+		}
+		if(seen_p != 3) {
+			this.missingField(seen_p,["permissions","port"]);
+		}
+		if(seen_r != 1) {
+			this.missingField(seen_r,["requestLeaderOnPause"]);
+		}
+		if(seen_t != 3) {
+			this.missingField(seen_t,["templateUrl","totalVideoLimit"]);
+		}
+		if(seen_u != 3) {
+			this.missingField(seen_u,["unpauseWithoutLeader","userVideoLimit"]);
+		}
+		if(seen_v != 1) {
+			this.missingField(seen_v,["voteSkipRatio"]);
+		}
+		if(seen_y != 3) {
+			this.missingField(seen_y,["youtubeApiKey","youtubePlaylistLimit"]);
+		}
+		return { channelName : _v_channelName, emotes : _v_emotes, filters : _v_filters, isVerbose : _v_isVerbose, maxLoginLength : _v_maxLoginLength, maxMessageLength : _v_maxMessageLength, permissions : _v_permissions, port : _v_port, requestLeaderOnPause : _v_requestLeaderOnPause, salt : _v_salt, serverVersion : _v_serverVersion, templateUrl : _v_templateUrl, totalVideoLimit : _v_totalVideoLimit, unpauseWithoutLeader : _v_unpauseWithoutLeader, userVideoLimit : _v_userVideoLimit, voteSkipRatio : _v_voteSkipRatio, youtubeApiKey : _v_youtubeApiKey, youtubePlaylistLimit : _v_youtubePlaylistLimit};
+	}
+	,_read_connected: function() {
+		var _v_clientName = null;
+		var seen_c = 0;
+		var _v_clients = null;
+		var _v_config = null;
+		var _v_globalIp = null;
+		var _v_history = null;
+		var _v_isPlaylistOpen = false;
+		var _v_isUnknownClient = false;
+		var _v_itemPos = 0;
+		var _v_playersCacheSupport = null;
+		var _v_uuid = null;
+		var _v_videoList = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				switch(this.keyLen) {
+				case 4:
+					if(this.matchKey("uuid")) {
+						seen_c = this.mark(seen_c,512);
+						_v_uuid = this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 6:
+					if(this.matchKey("config")) {
+						seen_c = this.mark(seen_c,4);
+						_v_config = this._read_Config();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 7:
+					if(this.matchKey("clients")) {
+						seen_c = this.mark(seen_c,2);
+						var __arr = [];
+						if(this.startArray()) {
+							do __arr.push(this._read_ClientData()); while(this.hasMoreElements());
+						}
+						_v_clients = __arr;
+					} else if(this.matchKey("history")) {
+						seen_c = this.mark(seen_c,16);
+						var __arr1 = [];
+						if(this.startArray()) {
+							do __arr1.push(this._read_Message()); while(this.hasMoreElements());
+						}
+						_v_history = __arr1;
+					} else if(this.matchKey("itemPos")) {
+						seen_c = this.mark(seen_c,128);
+						_v_itemPos = this.parseInt();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 8:
+					if(this.matchKey("globalIp")) {
+						seen_c = this.mark(seen_c,8);
+						_v_globalIp = this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 9:
+					if(this.matchKey("videoList")) {
+						seen_c = this.mark(seen_c,1024);
+						var __arr2 = [];
+						if(this.startArray()) {
+							do __arr2.push(this._read_VideoItem()); while(this.hasMoreElements());
+						}
+						_v_videoList = __arr2;
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 10:
+					if(this.matchKey("clientName")) {
+						seen_c = this.mark(seen_c,1);
+						_v_clientName = this.parseString();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 14:
+					if(this.matchKey("isPlaylistOpen")) {
+						seen_c = this.mark(seen_c,32);
+						_v_isPlaylistOpen = this.parseBool();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 15:
+					if(this.matchKey("isUnknownClient")) {
+						seen_c = this.mark(seen_c,64);
+						_v_isUnknownClient = this.parseBool();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 19:
+					if(this.matchKey("playersCacheSupport")) {
+						seen_c = this.mark(seen_c,256);
+						var __arr3 = [];
+						if(this.startArray()) {
+							do {
+								var __value = this.parseString();
+								var _v_playersCacheSupport1;
+								switch(__value) {
+								case "IframeType":case "RawType":case "VimeoType":case "VkType":case "YoutubeType":
+									_v_playersCacheSupport1 = __value;
+									break;
+								default:
+									_v_playersCacheSupport1 = this.die("declared PlayerType value");
+								}
+								__arr3.push(_v_playersCacheSupport1);
+							} while(this.hasMoreElements());
+						}
+						_v_playersCacheSupport = __arr3;
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				default:
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_c != 2047) {
+			this.missingField(seen_c,["clientName","clients","config","globalIp","history","isPlaylistOpen","isUnknownClient","itemPos","playersCacheSupport","uuid","videoList"]);
+		}
+		return { clientName : _v_clientName, clients : _v_clients, config : _v_config, globalIp : _v_globalIp, history : _v_history, isPlaylistOpen : _v_isPlaylistOpen, isUnknownClient : _v_isUnknownClient, itemPos : _v_itemPos, playersCacheSupport : _v_playersCacheSupport, uuid : _v_uuid, videoList : _v_videoList};
+	}
+	,_read_banClient: function() {
+		var _v_name = null;
+		var seen_n = 0;
+		var _v_time = 0.0;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("name")) {
+					seen_n = this.mark(seen_n,1);
+					_v_name = this.parseString();
+				} else if(this.matchKey("time")) {
+					seen_n = this.mark(seen_n,2);
+					_v_time = this.parseFloat();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_n != 3) {
+			this.missingField(seen_n,["name","time"]);
+		}
+		return { name : _v_name, time : _v_time};
+	}
+	,_read_addVideo: function() {
+		var _v_atEnd = false;
+		var seen_a = 0;
+		var _v_item = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				if(this.matchKey("atEnd")) {
+					seen_a = this.mark(seen_a,1);
+					_v_atEnd = this.parseBool();
+				} else if(this.matchKey("item")) {
+					seen_a = this.mark(seen_a,2);
+					_v_item = this._read_VideoItem();
+				} else {
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_a != 3) {
+			this.missingField(seen_a,["atEnd","item"]);
+		}
+		return { atEnd : _v_atEnd, item : _v_item};
+	}
+	,_read_WsEvent: function() {
+		var _v_addVideo = null;
+		var seen_a = 0;
+		var _v_banClient = null;
+		var seen_b = 0;
+		var _v_connected = null;
+		var seen_c = 0;
+		var _v_dump = null;
+		var seen_d = 0;
+		var _v_getTime = null;
+		var seen_g = 0;
+		var _v_kickClient = null;
+		var seen_k = 0;
+		var _v_login = null;
+		var seen_l = 0;
+		var _v_logout = null;
+		var _v_message = null;
+		var seen_m = 0;
+		var _v_pause = null;
+		var seen_p = 0;
+		var _v_play = null;
+		var _v_playItem = null;
+		var _v_progress = null;
+		var _v_removeVideo = null;
+		var seen_r = 0;
+		var _v_rewind = null;
+		var _v_serverMessage = null;
+		var seen_s = 0;
+		var _v_setLeader = null;
+		var _v_setNextItem = null;
+		var _v_setRate = null;
+		var _v_setTime = null;
+		var _v_skipVideo = null;
+		var _v_skipVideoStats = null;
+		var _v_toggleItemType = null;
+		var seen_t_1 = 0;
+		var _v_togglePlaylistLock = null;
+		var _v_type = null;
+		var seen_t = 0;
+		var _v_updateClients = null;
+		var seen_u = 0;
+		var _v_updatePlaylist = null;
+		if(this.startObject()) {
+			do {
+				this.nextKey();
+				switch(this.keyLen) {
+				case 4:
+					if(this.matchKey("dump")) {
+						seen_d = this.mark(seen_d,1);
+						_v_dump = this.allowNull() ? null : this._read_dump();
+					} else if(this.matchKey("play")) {
+						seen_p = this.mark(seen_p,2);
+						_v_play = this.allowNull() ? null : this._read_setTime();
+					} else if(this.matchKey("type")) {
+						seen_t = this.mark(seen_t,1);
+						var __value = this.parseString();
+						switch(__value) {
+						case "AddVideo":case "BanClient":case "ClearChat":case "ClearPlaylist":case "Connected":case "CrashTest":case "Disconnected":case "Dump":case "Flashback":case "GetTime":case "KickClient":case "Login":case "LoginError":case "Logout":case "Message":case "PasswordRequest":case "Pause":case "Play":case "PlayItem":case "Progress":case "RemoveVideo":case "Rewind":case "ServerMessage":case "SetLeader":case "SetNextItem":case "SetRate":case "SetTime":case "ShufflePlaylist":case "SkipVideo":case "SkipVideoStats":case "ToggleItemType":case "TogglePlaylistLock":case "UpdateClients":case "UpdatePlaylist":case "VideoLoaded":
+							_v_type = __value;
+							break;
+						default:
+							_v_type = this.die("declared WsEventType value");
+						}
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 5:
+					if(this.matchKey("login")) {
+						seen_l = this.mark(seen_l,1);
+						_v_login = this.allowNull() ? null : this._read_login();
+					} else if(this.matchKey("pause")) {
+						seen_p = this.mark(seen_p,1);
+						_v_pause = this.allowNull() ? null : this._read_setTime();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 6:
+					if(this.matchKey("logout")) {
+						seen_l = this.mark(seen_l,2);
+						_v_logout = this.allowNull() ? null : this._read_logout();
+					} else if(this.matchKey("rewind")) {
+						seen_r = this.mark(seen_r,2);
+						_v_rewind = this.allowNull() ? null : this._read_setTime();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 7:
+					if(this.matchKey("getTime")) {
+						seen_g = this.mark(seen_g,1);
+						_v_getTime = this.allowNull() ? null : this._read_GetTimeEvent();
+					} else if(this.matchKey("message")) {
+						seen_m = this.mark(seen_m,1);
+						_v_message = this.allowNull() ? null : this._read_message();
+					} else if(this.matchKey("setRate")) {
+						seen_s = this.mark(seen_s,8);
+						_v_setRate = this.allowNull() ? null : this._read_setRate();
+					} else if(this.matchKey("setTime")) {
+						seen_s = this.mark(seen_s,16);
+						_v_setTime = this.allowNull() ? null : this._read_setTime();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 8:
+					if(this.matchKey("addVideo")) {
+						seen_a = this.mark(seen_a,1);
+						_v_addVideo = this.allowNull() ? null : this._read_addVideo();
+					} else if(this.matchKey("playItem")) {
+						seen_p = this.mark(seen_p,4);
+						_v_playItem = this.allowNull() ? null : this._read_setNextItem();
+					} else if(this.matchKey("progress")) {
+						seen_p = this.mark(seen_p,8);
+						_v_progress = this.allowNull() ? null : this._read_progress();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 9:
+					if(this.matchKey("banClient")) {
+						seen_b = this.mark(seen_b,1);
+						_v_banClient = this.allowNull() ? null : this._read_banClient();
+					} else if(this.matchKey("connected")) {
+						seen_c = this.mark(seen_c,1);
+						_v_connected = this.allowNull() ? null : this._read_connected();
+					} else if(this.matchKey("setLeader")) {
+						seen_s = this.mark(seen_s,2);
+						_v_setLeader = this.allowNull() ? null : this._read_setLeader();
+					} else if(this.matchKey("skipVideo")) {
+						seen_s = this.mark(seen_s,32);
+						_v_skipVideo = this.allowNull() ? null : this._read_skipVideo();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 10:
+					if(this.matchKey("kickClient")) {
+						seen_k = this.mark(seen_k,1);
+						_v_kickClient = this.allowNull() ? null : this._read_kickClient();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 11:
+					if(this.matchKey("removeVideo")) {
+						seen_r = this.mark(seen_r,1);
+						_v_removeVideo = this.allowNull() ? null : this._read_skipVideo();
+					} else if(this.matchKey("setNextItem")) {
+						seen_s = this.mark(seen_s,4);
+						_v_setNextItem = this.allowNull() ? null : this._read_setNextItem();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 13:
+					if(this.matchKey("serverMessage")) {
+						seen_s = this.mark(seen_s,1);
+						_v_serverMessage = this.allowNull() ? null : this._read_serverMessage();
+					} else if(this.matchKey("updateClients")) {
+						seen_u = this.mark(seen_u,1);
+						_v_updateClients = this.allowNull() ? null : this._read_updateClients();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 14:
+					if(this.matchKey("skipVideoStats")) {
+						seen_s = this.mark(seen_s,64);
+						_v_skipVideoStats = this.allowNull() ? null : this._read_skipVideoStats();
+					} else if(this.matchKey("toggleItemType")) {
+						seen_t_1 = this.mark(seen_t_1,1);
+						_v_toggleItemType = this.allowNull() ? null : this._read_toggleItemType();
+					} else if(this.matchKey("updatePlaylist")) {
+						seen_u = this.mark(seen_u,2);
+						_v_updatePlaylist = this.allowNull() ? null : this._read_updatePlaylist();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				case 18:
+					if(this.matchKey("togglePlaylistLock")) {
+						seen_t_1 = this.mark(seen_t_1,2);
+						_v_togglePlaylistLock = this.allowNull() ? null : this._read_togglePlaylistLock();
+					} else {
+						this.invalidField("unknown");
+					}
+					break;
+				default:
+					this.invalidField("unknown");
+				}
+			} while(this.hasMoreFields());
+		}
+		if(seen_t != 1) {
+			this.missingField(seen_t,["type"]);
+		}
+		return { addVideo : _v_addVideo, banClient : _v_banClient, connected : _v_connected, dump : _v_dump, getTime : _v_getTime, kickClient : _v_kickClient, login : _v_login, logout : _v_logout, message : _v_message, pause : _v_pause, play : _v_play, playItem : _v_playItem, progress : _v_progress, removeVideo : _v_removeVideo, rewind : _v_rewind, serverMessage : _v_serverMessage, setLeader : _v_setLeader, setNextItem : _v_setNextItem, setRate : _v_setRate, setTime : _v_setTime, skipVideo : _v_skipVideo, skipVideoStats : _v_skipVideoStats, toggleItemType : _v_toggleItemType, togglePlaylistLock : _v_togglePlaylistLock, type : _v_type, updateClients : _v_updateClients, updatePlaylist : _v_updatePlaylist};
+	}
+	,parseRoot: function() {
+		var __res = this._read_WsEvent();
+		this.finish();
+		return __res;
+	}
+});
+var khm_json_generated_Writer_$WsEvent_$5f812aff = function() {
+	khm_json_JsonWriter.call(this);
+};
+khm_json_generated_Writer_$WsEvent_$5f812aff.__name__ = true;
+khm_json_generated_Writer_$WsEvent_$5f812aff.__super__ = khm_json_JsonWriter;
+khm_json_generated_Writer_$WsEvent_$5f812aff.prototype = $extend(khm_json_JsonWriter.prototype,{
+	_wAbs_PlayerType: function(val) {
+		this.writeJson(val);
+	}
+	,_w_item: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"author\":");
+			this.writeJson(val.author);
+			this.add(",\"doCache\":");
+			this.writeBool(val.doCache);
+			this.add(",\"duration\":");
+			this.writeFloat(val.duration);
+			var __fieldVal = val.isIncomplete;
+			if(__fieldVal != null) {
+				this.add(",\"isIncomplete\":");
+				this.writeBool(__fieldVal);
+			}
+			this.add(",\"isTemp\":");
+			this.writeBool(val.isTemp);
+			this.add(",\"playerType\":");
+			this._wAbs_PlayerType(val.playerType);
+			var __fieldVal = val.subs;
+			if(__fieldVal != null) {
+				this.add(",\"subs\":");
+				this.writeJson(__fieldVal);
+			}
+			this.add(",\"title\":");
+			this.writeJson(val.title);
+			this.add(",\"url\":");
+			this.writeJson(val.url);
+			var __fieldVal = val.voiceOverTrack;
+			if(__fieldVal != null) {
+				this.add(",\"voiceOverTrack\":");
+				this.writeJson(__fieldVal);
+			}
+			this.add("}");
+		}
+	}
+	,_w_addVideo: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"atEnd\":");
+			this.writeBool(val.atEnd);
+			this.add(",\"item\":");
+			this._w_item(val.item);
+			this.add("}");
+		}
+	}
+	,_w_banClient: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"name\":");
+			this.writeJson(val.name);
+			this.add(",\"time\":");
+			this.writeFloat(val.time);
+			this.add("}");
+		}
+	}
+	,_w_clients: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"group\":");
+			this.writeInt(val.group);
+			this.add(",\"name\":");
+			this.writeJson(val.name);
+			this.add("}");
+		}
+	}
+	,_w_emotes: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"image\":");
+			this.writeJson(val.image);
+			this.add(",\"name\":");
+			this.writeJson(val.name);
+			this.add("}");
+		}
+	}
+	,_w_filters: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"flags\":");
+			this.writeJson(val.flags);
+			this.add(",\"name\":");
+			this.writeJson(val.name);
+			this.add(",\"regex\":");
+			this.writeJson(val.regex);
+			this.add(",\"replace\":");
+			this.writeJson(val.replace);
+			this.add("}");
+		}
+	}
+	,_wAbs_Permission: function(val) {
+		this.writeJson(val);
+	}
+	,_wArr_Permission: function(__arr) {
+		if(__arr == null) {
+			this.add("null");
+		} else {
+			this.add("[");
+			var __i = 0;
+			while(__i < __arr.length) {
+				if(__i != 0) {
+					this.add(",");
+				}
+				this._wAbs_Permission(__arr[__i++]);
+			}
+			this.add("]");
+		}
+	}
+	,_w_permissions: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"admin\":");
+			this._wArr_Permission(val.admin);
+			this.add(",\"banned\":");
+			this._wArr_Permission(val.banned);
+			this.add(",\"guest\":");
+			this._wArr_Permission(val.guest);
+			this.add(",\"leader\":");
+			this._wArr_Permission(val.leader);
+			this.add(",\"user\":");
+			this._wArr_Permission(val.user);
+			this.add("}");
+		}
+	}
+	,_w_config: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"channelName\":");
+			this.writeJson(val.channelName);
+			this.add(",\"emotes\":");
+			var __arr = val.emotes;
+			if(__arr == null) {
+				this.add("null");
+			} else {
+				this.add("[");
+				var __i = 0;
+				while(__i < __arr.length) {
+					if(__i != 0) {
+						this.add(",");
+					}
+					this._w_emotes(__arr[__i++]);
+				}
+				this.add("]");
+			}
+			this.add(",\"filters\":");
+			var __arr = val.filters;
+			if(__arr == null) {
+				this.add("null");
+			} else {
+				this.add("[");
+				var __i = 0;
+				while(__i < __arr.length) {
+					if(__i != 0) {
+						this.add(",");
+					}
+					this._w_filters(__arr[__i++]);
+				}
+				this.add("]");
+			}
+			var __fieldVal = val.isVerbose;
+			if(__fieldVal != null) {
+				this.add(",\"isVerbose\":");
+				this.writeBool(__fieldVal);
+			}
+			this.add(",\"maxLoginLength\":");
+			this.writeInt(val.maxLoginLength);
+			this.add(",\"maxMessageLength\":");
+			this.writeInt(val.maxMessageLength);
+			this.add(",\"permissions\":");
+			this._w_permissions(val.permissions);
+			this.add(",\"port\":");
+			this.writeInt(val.port);
+			this.add(",\"requestLeaderOnPause\":");
+			this.writeBool(val.requestLeaderOnPause);
+			var __fieldVal = val.salt;
+			if(__fieldVal != null) {
+				this.add(",\"salt\":");
+				this.writeJson(__fieldVal);
+			}
+			var __fieldVal = val.serverVersion;
+			if(__fieldVal != null) {
+				this.add(",\"serverVersion\":");
+				this.writeInt(__fieldVal);
+			}
+			this.add(",\"templateUrl\":");
+			this.writeJson(val.templateUrl);
+			this.add(",\"totalVideoLimit\":");
+			this.writeInt(val.totalVideoLimit);
+			this.add(",\"unpauseWithoutLeader\":");
+			this.writeBool(val.unpauseWithoutLeader);
+			this.add(",\"userVideoLimit\":");
+			this.writeInt(val.userVideoLimit);
+			this.add(",\"voteSkipRatio\":");
+			this.writeFloat(val.voteSkipRatio);
+			this.add(",\"youtubeApiKey\":");
+			this.writeJson(val.youtubeApiKey);
+			this.add(",\"youtubePlaylistLimit\":");
+			this.writeInt(val.youtubePlaylistLimit);
+			this.add("}");
+		}
+	}
+	,_w_history: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"name\":");
+			this.writeJson(val.name);
+			this.add(",\"text\":");
+			this.writeJson(val.text);
+			this.add(",\"time\":");
+			this.writeJson(val.time);
+			this.add("}");
+		}
+	}
+	,_w_connected: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"clientName\":");
+			this.writeJson(val.clientName);
+			this.add(",\"clients\":");
+			this._wArr_ClientData(val.clients);
+			this.add(",\"config\":");
+			this._w_config(val.config);
+			this.add(",\"globalIp\":");
+			this.writeJson(val.globalIp);
+			this.add(",\"history\":");
+			var __arr = val.history;
+			if(__arr == null) {
+				this.add("null");
+			} else {
+				this.add("[");
+				var __i = 0;
+				while(__i < __arr.length) {
+					if(__i != 0) {
+						this.add(",");
+					}
+					this._w_history(__arr[__i++]);
+				}
+				this.add("]");
+			}
+			this.add(",\"isPlaylistOpen\":");
+			this.writeBool(val.isPlaylistOpen);
+			this.add(",\"isUnknownClient\":");
+			this.writeBool(val.isUnknownClient);
+			this.add(",\"itemPos\":");
+			this.writeInt(val.itemPos);
+			this.add(",\"playersCacheSupport\":");
+			var __arr = val.playersCacheSupport;
+			if(__arr == null) {
+				this.add("null");
+			} else {
+				this.add("[");
+				var __i = 0;
+				while(__i < __arr.length) {
+					if(__i != 0) {
+						this.add(",");
+					}
+					this._wAbs_PlayerType(__arr[__i++]);
+				}
+				this.add("]");
+			}
+			this.add(",\"uuid\":");
+			this.writeJson(val.uuid);
+			this.add(",\"videoList\":");
+			this._wArr_VideoItem(val.videoList);
+			this.add("}");
+		}
+	}
+	,_w_dump: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"data\":");
+			this.writeJson(val.data);
+			this.add("}");
+		}
+	}
+	,_w_getTime: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{");
+			var __first = true;
+			var __fieldVal = val.paused;
+			if(__fieldVal != null) {
+				this.add("\"paused\":");
+				__first = false;
+				this.writeBool(__fieldVal);
+			}
+			var __fieldVal = val.pausedByServer;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"pausedByServer\":" : ",\"pausedByServer\":");
+				__first = false;
+				this.writeBool(__fieldVal);
+			}
+			var __fieldVal = val.rate;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"rate\":" : ",\"rate\":");
+				__first = false;
+				this.writeFloat(__fieldVal);
+			}
+			this.add(__first ? "\"time\":" : ",\"time\":");
+			this.writeFloat(val.time);
+			this.add("}");
+		}
+	}
+	,_w_kickClient: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"name\":");
+			this.writeJson(val.name);
+			this.add("}");
+		}
+	}
+	,_wArr_ClientData: function(__arr) {
+		if(__arr == null) {
+			this.add("null");
+		} else {
+			this.add("[");
+			var __i = 0;
+			while(__i < __arr.length) {
+				if(__i != 0) {
+					this.add(",");
+				}
+				this._w_clients(__arr[__i++]);
+			}
+			this.add("]");
+		}
+	}
+	,_w_login: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"clientName\":");
+			this.writeJson(val.clientName);
+			var __fieldVal = val.clients;
+			if(__fieldVal != null) {
+				this.add(",\"clients\":");
+				this._wArr_ClientData(__fieldVal);
+			}
+			var __fieldVal = val.isUnknownClient;
+			if(__fieldVal != null) {
+				this.add(",\"isUnknownClient\":");
+				this.writeBool(__fieldVal);
+			}
+			var __fieldVal = val.passHash;
+			if(__fieldVal != null) {
+				this.add(",\"passHash\":");
+				this.writeJson(__fieldVal);
+			}
+			this.add("}");
+		}
+	}
+	,_w_logout: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"clientName\":");
+			this.writeJson(val.clientName);
+			this.add(",\"clients\":");
+			this._wArr_ClientData(val.clients);
+			this.add(",\"oldClientName\":");
+			this.writeJson(val.oldClientName);
+			this.add("}");
+		}
+	}
+	,_w_message: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"clientName\":");
+			this.writeJson(val.clientName);
+			this.add(",\"text\":");
+			this.writeJson(val.text);
+			this.add("}");
+		}
+	}
+	,_w_pause: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"time\":");
+			this.writeFloat(val.time);
+			this.add("}");
+		}
+	}
+	,_w_playItem: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"pos\":");
+			this.writeInt(val.pos);
+			this.add("}");
+		}
+	}
+	,_wAbs_ProgressType: function(val) {
+		this.writeJson(val);
+	}
+	,_w_progress: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{");
+			var __first = true;
+			var __fieldVal = val.data;
+			if(__fieldVal != null) {
+				this.add("\"data\":");
+				__first = false;
+				this.writeJson(__fieldVal);
+			}
+			this.add(__first ? "\"ratio\":" : ",\"ratio\":");
+			this.writeFloat(val.ratio);
+			this.add(",\"type\":");
+			this._wAbs_ProgressType(val.type);
+			var __fieldVal = val.url;
+			if(__fieldVal != null) {
+				this.add(",\"url\":");
+				this.writeJson(__fieldVal);
+			}
+			this.add("}");
+		}
+	}
+	,_w_removeVideo: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"url\":");
+			this.writeJson(val.url);
+			this.add("}");
+		}
+	}
+	,_w_serverMessage: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"textId\":");
+			this.writeJson(val.textId);
+			this.add("}");
+		}
+	}
+	,_w_setLeader: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"clientName\":");
+			this.writeJson(val.clientName);
+			this.add("}");
+		}
+	}
+	,_w_setRate: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"rate\":");
+			this.writeFloat(val.rate);
+			this.add("}");
+		}
+	}
+	,_w_skipVideoStats: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"required\":");
+			this.writeInt(val.required);
+			this.add(",\"total\":");
+			this.writeInt(val.total);
+			this.add(",\"voted\":");
+			this.writeInt(val.voted);
+			this.add("}");
+		}
+	}
+	,_w_toggleItemType: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{");
+			var __first = true;
+			var __fieldVal = val.all;
+			if(__fieldVal != null) {
+				this.add("\"all\":");
+				__first = false;
+				this.writeBool(__fieldVal);
+			}
+			this.add(__first ? "\"pos\":" : ",\"pos\":");
+			this.writeInt(val.pos);
+			this.add("}");
+		}
+	}
+	,_w_togglePlaylistLock: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"isOpen\":");
+			this.writeBool(val.isOpen);
+			this.add("}");
+		}
+	}
+	,_wAbs_WsEventType: function(val) {
+		this.writeJson(val);
+	}
+	,_w_updateClients: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"clients\":");
+			this._wArr_ClientData(val.clients);
+			this.add("}");
+		}
+	}
+	,_wArr_VideoItem: function(__arr) {
+		if(__arr == null) {
+			this.add("null");
+		} else {
+			this.add("[");
+			var __i = 0;
+			while(__i < __arr.length) {
+				if(__i != 0) {
+					this.add(",");
+				}
+				this._w_item(__arr[__i++]);
+			}
+			this.add("]");
+		}
+	}
+	,_w_updatePlaylist: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{\"videoList\":");
+			this._wArr_VideoItem(val.videoList);
+			this.add("}");
+		}
+	}
+	,_w_Root: function(val) {
+		if(val == null) {
+			this.add("null");
+		} else {
+			this.add("{");
+			var __first = true;
+			var __fieldVal = val.addVideo;
+			if(__fieldVal != null) {
+				this.add("\"addVideo\":");
+				__first = false;
+				this._w_addVideo(__fieldVal);
+			}
+			var __fieldVal = val.banClient;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"banClient\":" : ",\"banClient\":");
+				__first = false;
+				this._w_banClient(__fieldVal);
+			}
+			var __fieldVal = val.connected;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"connected\":" : ",\"connected\":");
+				__first = false;
+				this._w_connected(__fieldVal);
+			}
+			var __fieldVal = val.dump;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"dump\":" : ",\"dump\":");
+				__first = false;
+				this._w_dump(__fieldVal);
+			}
+			var __fieldVal = val.getTime;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"getTime\":" : ",\"getTime\":");
+				__first = false;
+				this._w_getTime(__fieldVal);
+			}
+			var __fieldVal = val.kickClient;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"kickClient\":" : ",\"kickClient\":");
+				__first = false;
+				this._w_kickClient(__fieldVal);
+			}
+			var __fieldVal = val.login;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"login\":" : ",\"login\":");
+				__first = false;
+				this._w_login(__fieldVal);
+			}
+			var __fieldVal = val.logout;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"logout\":" : ",\"logout\":");
+				__first = false;
+				this._w_logout(__fieldVal);
+			}
+			var __fieldVal = val.message;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"message\":" : ",\"message\":");
+				__first = false;
+				this._w_message(__fieldVal);
+			}
+			var __fieldVal = val.pause;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"pause\":" : ",\"pause\":");
+				__first = false;
+				this._w_pause(__fieldVal);
+			}
+			var __fieldVal = val.play;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"play\":" : ",\"play\":");
+				__first = false;
+				this._w_pause(__fieldVal);
+			}
+			var __fieldVal = val.playItem;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"playItem\":" : ",\"playItem\":");
+				__first = false;
+				this._w_playItem(__fieldVal);
+			}
+			var __fieldVal = val.progress;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"progress\":" : ",\"progress\":");
+				__first = false;
+				this._w_progress(__fieldVal);
+			}
+			var __fieldVal = val.removeVideo;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"removeVideo\":" : ",\"removeVideo\":");
+				__first = false;
+				this._w_removeVideo(__fieldVal);
+			}
+			var __fieldVal = val.rewind;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"rewind\":" : ",\"rewind\":");
+				__first = false;
+				this._w_pause(__fieldVal);
+			}
+			var __fieldVal = val.serverMessage;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"serverMessage\":" : ",\"serverMessage\":");
+				__first = false;
+				this._w_serverMessage(__fieldVal);
+			}
+			var __fieldVal = val.setLeader;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"setLeader\":" : ",\"setLeader\":");
+				__first = false;
+				this._w_setLeader(__fieldVal);
+			}
+			var __fieldVal = val.setNextItem;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"setNextItem\":" : ",\"setNextItem\":");
+				__first = false;
+				this._w_playItem(__fieldVal);
+			}
+			var __fieldVal = val.setRate;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"setRate\":" : ",\"setRate\":");
+				__first = false;
+				this._w_setRate(__fieldVal);
+			}
+			var __fieldVal = val.setTime;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"setTime\":" : ",\"setTime\":");
+				__first = false;
+				this._w_pause(__fieldVal);
+			}
+			var __fieldVal = val.skipVideo;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"skipVideo\":" : ",\"skipVideo\":");
+				__first = false;
+				this._w_removeVideo(__fieldVal);
+			}
+			var __fieldVal = val.skipVideoStats;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"skipVideoStats\":" : ",\"skipVideoStats\":");
+				__first = false;
+				this._w_skipVideoStats(__fieldVal);
+			}
+			var __fieldVal = val.toggleItemType;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"toggleItemType\":" : ",\"toggleItemType\":");
+				__first = false;
+				this._w_toggleItemType(__fieldVal);
+			}
+			var __fieldVal = val.togglePlaylistLock;
+			if(__fieldVal != null) {
+				this.add(__first ? "\"togglePlaylistLock\":" : ",\"togglePlaylistLock\":");
+				__first = false;
+				this._w_togglePlaylistLock(__fieldVal);
+			}
+			this.add(__first ? "\"type\":" : ",\"type\":");
+			this._wAbs_WsEventType(val.type);
+			var __fieldVal = val.updateClients;
+			if(__fieldVal != null) {
+				this.add(",\"updateClients\":");
+				this._w_updateClients(__fieldVal);
+			}
+			var __fieldVal = val.updatePlaylist;
+			if(__fieldVal != null) {
+				this.add(",\"updatePlaylist\":");
+				this._w_updatePlaylist(__fieldVal);
+			}
+			this.add("}");
+		}
+	}
+	,stringify: function(v) {
+		this._w_Root(v);
+		return this.get();
+	}
+});
 var server_ConsoleInput = function(main) {
 	var _g = new haxe_ds_StringMap();
 	_g.h["addAdmin"] = { args : ["name","password"], desc : "Adds channel admin"};
@@ -3992,7 +3874,6 @@ server_ConsoleInput.prototype = {
 		}
 		haxe_Log.trace("Unknown command \"" + line + "\". List:\n" + list.join("\n"),{ fileName : "src/server/ConsoleInput.hx", lineNumber : 174, className : "server.ConsoleInput", methodName : "printHelp"});
 	}
-	,__class__: server_ConsoleInput
 };
 var server_HttpProxy = function() { };
 server_HttpProxy.__name__ = true;
@@ -4179,18 +4060,14 @@ server_HttpProxy.safeLookup = function(host,opts,cb) {
 		cb(err,addr,fam);
 	});
 };
-var server__$HttpServer_HttpServerConfig = function(dir,customDir,allowLocalRequests,enableCORS,enableProxy,cache) {
+var server__$HttpServer_HttpServerConfig = function(dir,customDir,enableCORS,enableProxy,cache) {
 	this.cache = null;
 	this.enableProxy = false;
 	this.enableCORS = false;
-	this.allowLocalRequests = false;
 	this.customDir = null;
 	this.dir = dir;
 	if(customDir != null) {
 		this.customDir = customDir;
-	}
-	if(allowLocalRequests != null) {
-		this.allowLocalRequests = allowLocalRequests;
 	}
 	if(enableCORS != null) {
 		this.enableCORS = enableCORS;
@@ -4203,17 +4080,12 @@ var server__$HttpServer_HttpServerConfig = function(dir,customDir,allowLocalRequ
 	}
 };
 server__$HttpServer_HttpServerConfig.__name__ = true;
-server__$HttpServer_HttpServerConfig.prototype = {
-	__class__: server__$HttpServer_HttpServerConfig
-};
 var server_HttpServer = function(main,config) {
 	this.uploadingFilesSizes = new haxe_ds_StringMap();
 	this.uploadingFilesLastChunks = new haxe_ds_StringMap();
-	this.allowedLocalFiles = new haxe_ds_StringMap();
 	this.main = main;
 	this.dir = config.dir;
 	this.customDir = config.customDir;
-	this.allowLocalRequests = config.allowLocalRequests;
 	this.enableCORS = config.enableCORS;
 	this.enableProxy = config.enableProxy;
 	this.cache = config.cache;
@@ -4249,7 +4121,7 @@ server_HttpServer.pipeline = function(src,dst,cb) {
 };
 server_HttpServer.onPipelineDone = function(err) {
 	if(err != null && err.code != "ERR_STREAM_PREMATURE_CLOSE") {
-		haxe_Log.trace("Stream error:",{ fileName : "src/server/HttpServer.hx", lineNumber : 595, className : "server.HttpServer", methodName : "onPipelineDone", customParams : [err]});
+		haxe_Log.trace("Stream error:",{ fileName : "src/server/HttpServer.hx", lineNumber : 562, className : "server.HttpServer", methodName : "onPipelineDone", customParams : [err]});
 	}
 };
 server_HttpServer.getMimeType = function(ext) {
@@ -4334,15 +4206,6 @@ server_HttpServer.prototype = {
 		var filePath = pathname == "/setup" ? "" + this.dir + "/setup.html" : this.getPath(this.dir,pathname);
 		var ext = haxe_io_Path.extension(filePath).toLowerCase();
 		res.setHeader("content-type",server_HttpServer.getMimeType(ext));
-		if(this.isLocalRequest(req) || this.allowedLocalFiles.h[pathname]) {
-			if(this.isMediaExtension(ext) && this.serveMedia(req,res,pathname)) {
-				if(!Object.prototype.hasOwnProperty.call(this.allowedLocalFiles.h,pathname) && Lambda.count(this.allowedLocalFiles) >= server_HttpServer.MAX_LAST_CHUNKS) {
-					this.allowedLocalFiles.h = Object.create(null);
-				}
-				this.allowedLocalFiles.h[pathname] = true;
-				return;
-			}
-		}
 		if(!this.isChildOf(this.dir,filePath)) {
 			server_HttpServer.sendText(res,403,"Error getting the file: No access.");
 			return;
@@ -4504,21 +4367,16 @@ server_HttpServer.prototype = {
 				tools_HttpServerTools.json(tools_HttpServerTools.status(res,409),{ success : false, errors : []});
 				return;
 			}
-			var body = buffer.toString();
-			var jsonParser = new JsonParser_$f3c29c0813c93ee49a61ccf072b8a177();
-			var jsonData = jsonParser.fromJson(body);
-			if(jsonData == null || jsonParser.errors.length > 0) {
-				if(jsonParser.errors.length > 0) {
-					haxe_Log.trace(json2object_ErrorUtils.convertErrorArray(jsonParser.errors),{ fileName : "src/server/HttpServer.hx", lineNumber : 352, className : "server.HttpServer", methodName : "finishSetup"});
-				}
+			var jsonData;
+			try {
+				jsonData = new khm_json_generated_Parser_$SetupAdminRequest_$f3c29c08(buffer.toString()).parseRoot();
+			} catch( _g ) {
 				tools_HttpServerTools.json(tools_HttpServerTools.status(res,400),{ success : false, errors : []});
 				return;
 			}
-			var tmp = jsonData.name;
-			var name = tmp != null ? tmp : "";
-			var tmp = jsonData.password;
-			var password = tmp != null ? tmp : "";
-			var tmp = jsonData.passwordConfirmation;
+			var name = jsonData.name;
+			var password = jsonData.password;
+			var passwordConfirmation = jsonData.passwordConfirmation;
 			var lang = _gthis.getLang(req);
 			var errors = [];
 			if(_gthis.main.isBadClientName(name)) {
@@ -4527,7 +4385,7 @@ server_HttpServer.prototype = {
 			if(password.length < 4 || password.length > 50) {
 				errors.push({ type : "password", error : StringTools.replace(StringTools.replace(Lang.get(lang,"passwordError"),"$MIN","" + 4),"$MAX","" + 50)});
 			}
-			if(password != (tmp != null ? tmp : "")) {
+			if(password != passwordConfirmation) {
 				errors.push({ type : "password", error : Lang.get(lang,"passwordsMismatchError")});
 			}
 			if(errors.length > 0) {
@@ -4672,13 +4530,6 @@ server_HttpServer.prototype = {
 			return Lang.get(lang,key);
 		});
 	}
-	,isLocalRequest: function(req) {
-		if(this.allowLocalRequests && req.socket.remoteAddress == req.socket.localAddress && req.headers["x-forwarded-for"] == null) {
-			return req.headers["sec-fetch-site"] != "cross-site";
-		} else {
-			return false;
-		}
-	}
 	,readBody: function(req,res,maxSize,onBody) {
 		var _gthis = this;
 		var chunks = [];
@@ -4731,7 +4582,6 @@ server_HttpServer.prototype = {
 		}
 		return data;
 	}
-	,__class__: server_HttpServer
 };
 var server_Logger = function(folder,maxCount,verbose) {
 	this.matchFileFormat = new EReg("[0-9_-]+\\.json$","");
@@ -4817,7 +4667,6 @@ server_Logger.prototype = {
 		}
 		return HxOverrides.strDate("" + d[0] + "-" + d[1] + "-" + d[2] + " " + t[0] + ":" + t[1] + ":" + t[2]);
 	}
-	,__class__: server_Logger
 };
 var server_Main = function(opts) {
 	this.loadedClientsCount = 0;
@@ -4829,7 +4678,6 @@ var server_Main = function(opts) {
 	this.messages = [];
 	this.videoTimer = new server_VideoTimer();
 	this.videoList = new VideoList();
-	this.wsEventParser = new JsonParser_$5f812affc76e9ba3f21130cdbd3b05d9();
 	this.freeIds = [];
 	this.clients = [];
 	this.playersCacheSupport = ["RawType"];
@@ -4895,7 +4743,9 @@ var server_Main = function(opts) {
 	preparePort = function() {
 		server_Utils.isPortFree(_gthis.port,function(isFree) {
 			if(!isFree && attempts > 0) {
-				haxe_Log.trace("Warning: port " + _gthis.port + " is already in use. Changed to " + (_gthis.port + 1),{ fileName : "src/server/Main.hx", lineNumber : 163, className : "server.Main", methodName : "new"});
+				if(!_gthis.isNoState) {
+					haxe_Log.trace("Warning: port " + _gthis.port + " is already in use. Changed to " + (_gthis.port + 1),{ fileName : "src/server/Main.hx", lineNumber : 161, className : "server.Main", methodName : "new"});
+				}
 				attempts -= 1;
 				_gthis.port++;
 				preparePort();
@@ -4946,20 +4796,22 @@ server_Main.prototype = {
 		var protocol = ssl == null ? "http" : "https";
 		var port = this.getPort(protocol);
 		var colonPort = this.isDefaultPort() ? "" : ":" + port;
-		haxe_Log.trace("Local: " + protocol + "://" + this.localIp + colonPort,{ fileName : "src/server/Main.hx", lineNumber : 193, className : "server.Main", methodName : "runServer"});
-		if(this.config.localNetworkOnly) {
-			haxe_Log.trace("Global network is disabled in config",{ fileName : "src/server/Main.hx", lineNumber : 195, className : "server.Main", methodName : "runServer"});
-		} else if(!this.isNoState) {
-			server_Utils.getGlobalIp(function(ip) {
-				if(ip.indexOf(":") != -1) {
-					ip = "[" + ip + "]";
-				}
-				_gthis.globalIp = ip;
-				haxe_Log.trace("Global: " + protocol + "://" + _gthis.globalIp + colonPort,{ fileName : "src/server/Main.hx", lineNumber : 201, className : "server.Main", methodName : "runServer"});
-			});
+		if(!this.isNoState) {
+			haxe_Log.trace("Local: " + protocol + "://" + this.localIp + colonPort,{ fileName : "src/server/Main.hx", lineNumber : 193, className : "server.Main", methodName : "runServer"});
+			if(this.config.localNetworkOnly) {
+				haxe_Log.trace("Global network is disabled in config",{ fileName : "src/server/Main.hx", lineNumber : 195, className : "server.Main", methodName : "runServer"});
+			} else {
+				server_Utils.getGlobalIp(function(ip) {
+					if(ip.indexOf(":") != -1) {
+						ip = "[" + ip + "]";
+					}
+					_gthis.globalIp = ip;
+					haxe_Log.trace("Global: " + protocol + "://" + _gthis.globalIp + colonPort,{ fileName : "src/server/Main.hx", lineNumber : 201, className : "server.Main", methodName : "runServer"});
+				});
+			}
 		}
 		var dir = "" + this.rootDir + "/res";
-		var httpServer = new server_HttpServer(this,new server__$HttpServer_HttpServerConfig(dir,"" + this.userDir + "/res",this.config.localAdmins,this.config.enableCORS,this.config.enableProxy,this.cache));
+		var httpServer = new server_HttpServer(this,new server__$HttpServer_HttpServerConfig(dir,"" + this.userDir + "/res",this.config.enableCORS,this.config.enableProxy,this.cache));
 		Lang.init("" + dir + "/langs");
 		var server;
 		if(ssl == null) {
@@ -5196,26 +5048,43 @@ server_Main.prototype = {
 		};
 	}
 	,clientIp: function(req) {
-		if(this.config.allowProxyIps) {
+		var remote = req.socket.remoteAddress;
+		if(this.config.allowProxyIps && remote != null && server_HttpProxy.isPrivateHost(remote)) {
 			var forwarded = req.headers["x-forwarded-for"];
-			if(forwarded == null || forwarded.length == 0) {
-				return req.socket.remoteAddress;
+			if(forwarded != null && forwarded.length > 0) {
+				var parts = forwarded.split(",");
+				var fallback = null;
+				var i = parts.length - 1;
+				while(i >= 0) {
+					var ip = StringTools.trim(parts[i]);
+					if(ip.length > 0) {
+						if(fallback == null) {
+							fallback = ip;
+						}
+						if(!server_HttpProxy.isPrivateHost(ip)) {
+							return ip;
+						}
+					}
+					--i;
+				}
+				if(fallback != null) {
+					return fallback;
+				}
 			}
-			return StringTools.trim(forwarded.split(",")[0]);
 		}
-		return req.socket.remoteAddress;
+		return remote;
 	}
 	,addAdmin: function(name,password) {
 		password += this.config.salt;
 		var hash = haxe_crypto_Sha256.encode(password);
 		this.userList.admins.push({ name : name, hash : hash});
-		haxe_Log.trace("Admin " + name + " added.",{ fileName : "src/server/Main.hx", lineNumber : 447, className : "server.Main", methodName : "addAdmin"});
+		haxe_Log.trace("Admin " + name + " added.",{ fileName : "src/server/Main.hx", lineNumber : 460, className : "server.Main", methodName : "addAdmin"});
 	}
 	,removeAdmin: function(name) {
 		HxOverrides.remove(this.userList.admins,Lambda.find(this.userList.admins,function(item) {
 			return item.name == name;
 		}));
-		haxe_Log.trace("Admin " + name + " removed.",{ fileName : "src/server/Main.hx", lineNumber : 454, className : "server.Main", methodName : "removeAdmin"});
+		haxe_Log.trace("Admin " + name + " removed.",{ fileName : "src/server/Main.hx", lineNumber : 467, className : "server.Main", methodName : "removeAdmin"});
 	}
 	,hasAdmins: function() {
 		return this.userList.admins.length > 0;
@@ -5293,11 +5162,9 @@ server_Main.prototype = {
 		var ip = this.clientIp(req);
 		var id = this.freeIds.length > 0 ? this.freeIds.shift() : this.clients.length;
 		var name = "Guest " + (id + 1);
-		haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 528, className : "server.Main", methodName : "onConnect", customParams : ["" + name + " connected (" + ip + ")"]});
-		var isAdmin = this.config.localAdmins && req.socket.localAddress == ip;
+		haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 541, className : "server.Main", methodName : "onConnect", customParams : ["" + name + " connected (" + ip + ")"]});
 		var client = new Client(ws,req,id,name,0);
 		client.uuid = uuid;
-		client.setGroupFlag(ClientGroup.Admin,isAdmin);
 		this.clients.push(client);
 		ws.on("pong",function() {
 			return client.isAlive = true;
@@ -5310,17 +5177,24 @@ server_Main.prototype = {
 			},1500);
 		}
 		ws.on("message",function(data) {
-			var obj = _gthis.wsEventParser.fromJson(data.toString());
-			if(_gthis.wsEventParser.errors.length > 0 || _gthis.noTypeObj(obj)) {
-				var errors = "" + ("Wrong request for type \"" + obj.type + "\":") + "\n" + json2object_ErrorUtils.convertErrorArray(_gthis.wsEventParser.errors);
-				haxe_Log.trace(errors,{ fileName : "src/server/Main.hx", lineNumber : 550, className : "server.Main", methodName : "onConnect"});
-				_gthis.serverMessage(client,errors);
+			var obj;
+			try {
+				obj = new khm_json_generated_Parser_$WsEvent_$5f812aff(data.toString()).parseRoot();
+			} catch( _g ) {
+				_gthis.serverMessage(client,"Invalid request");
+				return;
+			}
+			if(_gthis.noTypeObj(obj)) {
+				_gthis.serverMessage(client,"Wrong request for type \"" + obj.type + "\"");
 				return;
 			}
 			_gthis.onMessage(client,obj,false);
 		});
 		ws.on("close",function(code,reason) {
-			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 558, className : "server.Main", methodName : "onConnect", customParams : ["Client " + client.name + " socket closed (code " + code + ")"]});
+			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 570, className : "server.Main", methodName : "onConnect", customParams : ["Client " + client.name + " socket closed (code " + code + ")"]});
+			if(_gthis.clients.indexOf(client) == -1) {
+				return;
+			}
 			_gthis.onMessage(client,{ type : "Disconnected"},true);
 		});
 	}
@@ -5361,7 +5235,7 @@ server_Main.prototype = {
 			return;
 		}
 		this.cancelLeaderReturn();
-		haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 590, className : "server.Main", methodName : "restoreLeader", customParams : ["Leader " + client.name + " reconnected"]});
+		haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 601, className : "server.Main", methodName : "restoreLeader", customParams : ["Leader " + client.name + " reconnected"]});
 		tools_ClientTools.setLeader(this.clients,client.name);
 		this.broadcast({ type : "SetLeader", setLeader : { clientName : client.name}});
 	}
@@ -5387,9 +5261,15 @@ server_Main.prototype = {
 		var t = data.type;
 		return ((Reflect.field(data,t.charAt(0).toLowerCase() + HxOverrides.substr(t,1,null))) === null);
 	}
+	,sanitizeEventForLog: function(data) {
+		if(data.type != "Login" || data.login == null || data.login.passHash == null) {
+			return data;
+		}
+		return { type : data.type, login : { clientName : data.login.clientName, clients : data.login.clients, isUnknownClient : data.login.isUnknownClient}};
+	}
 	,onMessage: function(client,data,internal) {
 		var _gthis = this;
-		this.logger.log({ clientName : client.name, clientGroup : client.group, event : data, time : HxOverrides.dateStr(new Date())});
+		this.logger.log({ clientName : client.name, clientGroup : client.group, event : this.sanitizeEventForLog(data), time : HxOverrides.dateStr(new Date())});
 		switch(data.type) {
 		case "AddVideo":
 			if(this.isPlaylistLockedFor(client)) {
@@ -5530,6 +5410,7 @@ server_Main.prototype = {
 				}
 			}
 			this.videoTimer.stop();
+			this.skipVotes.length = 0;
 			var _this = this.videoList;
 			_this.items.length = 0;
 			_this.pos = 0;
@@ -5558,16 +5439,15 @@ server_Main.prototype = {
 			if((client.group & 8) == 0) {
 				return;
 			}
-			haxe_Log.trace("Crashing...",{ fileName : "src/server/Main.hx", lineNumber : 1193, className : "server.Main", methodName : "onMessage"});
+			haxe_Log.trace("Crashing...",{ fileName : "src/server/Main.hx", lineNumber : 1205, className : "server.Main", methodName : "onMessage"});
 			null[1]++;
 			break;
 		case "Disconnected":
-			if(!internal) {
+			if(!internal || !HxOverrides.remove(this.clients,client)) {
 				return;
 			}
-			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 651, className : "server.Main", methodName : "onMessage", customParams : ["Client " + client.name + " disconnected"]});
+			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 675, className : "server.Main", methodName : "onMessage", customParams : ["Client " + client.name + " disconnected"]});
 			server_Utils.sortedPush(this.freeIds,client.id);
-			HxOverrides.remove(this.clients,client);
 			this.sendClientList();
 			if((client.group & 4) != 0) {
 				this.onLeaderDisconnected(client);
@@ -5719,7 +5599,7 @@ server_Main.prototype = {
 				this.send(client,{ type : "LoginError"});
 				return;
 			}
-			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 762, className : "server.Main", methodName : "onMessage", customParams : ["Client " + client.name + " logged as " + name]});
+			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 785, className : "server.Main", methodName : "onMessage", customParams : ["Client " + client.name + " logged as " + name]});
 			client.name = name;
 			client.setGroupFlag(ClientGroup.User,true);
 			this.checkBan(client);
@@ -5733,11 +5613,18 @@ server_Main.prototype = {
 			break;
 		case "Logout":
 			var oldName = client.name;
-			client.name = "Guest " + (this.clients.indexOf(client) + 1);
+			var wasLeader = (client.group & 4) != 0;
+			client.name = "Guest " + (client.id + 1);
 			client.setGroupFlag(ClientGroup.User,false);
-			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 784, className : "server.Main", methodName : "onMessage", customParams : ["Client " + oldName + " logout to " + client.name]});
+			client.setGroupFlag(ClientGroup.Admin,false);
+			client.setGroupFlag(ClientGroup.Leader,false);
+			this.checkBan(client);
+			haxe_Log.trace(HxOverrides.dateStr(new Date()),{ fileName : "src/server/Main.hx", lineNumber : 810, className : "server.Main", methodName : "onMessage", customParams : ["Client " + oldName + " logout to " + client.name]});
 			this.send(client,{ type : data.type, logout : { oldClientName : oldName, clientName : client.name, clients : this.clientList()}});
 			this.sendClientListExcept(client);
+			if(wasLeader) {
+				this.broadcastLeaderChange("");
+			}
 			break;
 		case "Message":
 			if(!this.checkPermission(client,"writeChat")) {
@@ -5799,6 +5686,9 @@ server_Main.prototype = {
 			var pos = data.playItem.pos;
 			if(!this.videoList.hasItem(pos)) {
 				return;
+			}
+			if(pos != this.videoList.pos) {
+				this.skipVotes.length = 0;
 			}
 			if(this.videoTimer.getTime() > 30) {
 				var _this = this.videoList;
@@ -5914,20 +5804,9 @@ server_Main.prototype = {
 					return;
 				}
 			}
-			this.videoTimer.isServerPause = false;
 			this.cancelLeaderReturn();
 			tools_ClientTools.setLeader(this.clients,clientName);
-			this.broadcast({ type : "SetLeader", setLeader : { clientName : clientName}});
-			if(this.videoList.items.length == 0) {
-				return;
-			}
-			if(!tools_ClientTools.hasLeader(this.clients)) {
-				if(this.videoTimer.isPaused()) {
-					this.videoTimer.play();
-				}
-				this.videoTimer.setRate(1);
-				this.broadcast({ type : "Play", play : { time : this.videoTimer.getTime()}});
-			}
+			this.broadcastLeaderChange(clientName);
 			break;
 		case "SetNextItem":
 			if(this.isPlaylistLockedFor(client)) {
@@ -6046,6 +5925,21 @@ server_Main.prototype = {
 			break;
 		}
 	}
+	,broadcastLeaderChange: function(clientName) {
+		this.videoTimer.isServerPause = false;
+		this.broadcast({ type : "SetLeader", setLeader : { clientName : clientName}});
+		if(tools_ClientTools.hasLeader(this.clients)) {
+			return;
+		}
+		this.videoTimer.setRate(1);
+		if(this.videoList.items.length == 0 || !this.videoTimer.isStarted) {
+			return;
+		}
+		if(this.videoTimer.isPaused()) {
+			this.videoTimer.play();
+		}
+		this.broadcast({ type : "Play", play : { time : this.videoTimer.getTime()}});
+	}
 	,clientList: function() {
 		var _g = [];
 		var _g1 = 0;
@@ -6063,16 +5957,24 @@ server_Main.prototype = {
 		this.send(client,{ type : "ServerMessage", serverMessage : { textId : textId}});
 	}
 	,send: function(client,data) {
-		client.ws.send(server_Main.jsonStringify(data),null);
+		client.ws.send(new khm_json_generated_Writer_$WsEvent_$5f812aff().stringify(data),null);
 	}
 	,broadcast: function(data) {
-		var json = server_Main.jsonStringify(data);
-		var _g = 0;
-		var _g1 = this.clients;
-		while(_g < _g1.length) _g1[_g++].ws.send(json,null);
+		this.broadcastExcept(null,data);
 	}
 	,broadcastExcept: function(skipped,data) {
-		var json = server_Main.jsonStringify(data);
+		if(this.clients.length < 2) {
+			var tmp = this.clients[0];
+			if(tmp == null) {
+				return;
+			}
+			if(tmp != skipped) {
+				this.send(tmp,data);
+			}
+			return;
+		}
+		var bytes = js_node_buffer_Buffer.from(new khm_json_generated_Writer_$WsEvent_$5f812aff().stringify(data));
+		var options = { binary : false};
 		var _g = 0;
 		var _g1 = this.clients;
 		while(_g < _g1.length) {
@@ -6081,7 +5983,7 @@ server_Main.prototype = {
 			if(client == skipped) {
 				continue;
 			}
-			client.ws.send(json,null);
+			client.ws.send(bytes,options);
 		}
 	}
 	,skipVideo: function(data) {
@@ -6192,12 +6094,18 @@ server_Main.prototype = {
 		if(this.videoList.items[index].isIncomplete != true) {
 			return;
 		}
+		if(index == this.videoList.pos) {
+			this.skipVotes.length = 0;
+		}
 		this.videoList.removeItem(index);
 		this.broadcast({ type : "RemoveVideo", removeVideo : { url : url}});
 	}
 	,checkPermission: function(client,perm) {
 		if((client.group & 1) != 0) {
 			this.checkBan(client);
+			if((client.group & 1) == 0) {
+				this.sendClientList();
+			}
 		}
 		var state = client.hasPermission(perm,this.config.permissions);
 		if(!state) {
@@ -6208,6 +6116,9 @@ server_Main.prototype = {
 	,checkBan: function(client) {
 		if((client.group & 8) != 0) {
 			client.setGroupFlag(ClientGroup.Banned,false);
+			return;
+		}
+		if(client.req == null) {
 			return;
 		}
 		var ip = this.clientIp(client.req);
@@ -6223,8 +6134,7 @@ server_Main.prototype = {
 			client.setGroupFlag(ClientGroup.Banned,!isOutdated);
 			if(isOutdated) {
 				HxOverrides.remove(this.userList.bans,ban);
-				haxe_Log.trace("" + client.name + " ban removed",{ fileName : "src/server/Main.hx", lineNumber : 1386, className : "server.Main", methodName : "checkBan"});
-				this.sendClientList();
+				haxe_Log.trace("" + client.name + " ban removed",{ fileName : "src/server/Main.hx", lineNumber : 1429, className : "server.Main", methodName : "checkBan"});
 			}
 			break;
 		}
@@ -6333,7 +6243,6 @@ server_Main.prototype = {
 			return item.url == url;
 		});
 	}
-	,__class__: server_Main
 };
 var server_Utils = function() { };
 server_Utils.__name__ = true;
@@ -6531,7 +6440,6 @@ server_VideoTimer.prototype = {
 		var hrtime = process.hrtime();
 		return hrtime[0] + hrtime[1] / 1e9 - this.rateStartTime - this.pauseTime();
 	}
-	,__class__: server_VideoTimer
 };
 var server_cache_Cache = function(main,cacheDir) {
 	this.cachedFiles = [];
@@ -6548,7 +6456,9 @@ var server_cache_Cache = function(main,cacheDir) {
 	this.isYtReady = this.ytdlpCache.checkYtDeps();
 	if(this.isYtReady) {
 		this.ytdlpCache.cleanInputFiles();
-		this.ytdlpCache.checkUpdate();
+		if(!main.isNoState) {
+			this.ytdlpCache.checkUpdate();
+		}
 	}
 };
 server_cache_Cache.__name__ = true;
@@ -6676,8 +6586,8 @@ server_cache_Cache.prototype = {
 		}
 	}
 	,remove: function(name) {
-		HxOverrides.remove(this.cachedFiles,name);
 		this.removeFile(name);
+		this.untrack(name);
 	}
 	,exists: function(name) {
 		if(this.cachedFiles.indexOf(name) != -1) {
@@ -6690,7 +6600,11 @@ server_cache_Cache.prototype = {
 		if(addFileSize == null) {
 			addFileSize = 0;
 		}
-		var space = this.getUsedSpace(addFileSize);
+		if(addFileSize > this.storageLimit) {
+			return false;
+		}
+		var sizes = new haxe_ds_StringMap();
+		var space = this.getUsedSpace(addFileSize,sizes);
 		var arr = this.cachedFiles;
 		var _g_i = arr.length - 1;
 		while(_g_i > -1) {
@@ -6701,15 +6615,29 @@ server_cache_Cache.prototype = {
 			if(this.main.hasPlaylistUrl(this.getFileUrl(name))) {
 				continue;
 			}
-			this.remove(name);
-			space = this.getUsedSpace(addFileSize);
+			try {
+				this.remove(name);
+			} catch( _g ) {
+				continue;
+			}
+			space -= sizes.h[name];
 		}
 		return space < this.storageLimit;
 	}
 	,removeFile: function(name) {
-		var path = this.getFilePath(name);
-		if(sys_FileSystem.exists(path)) {
-			js_node_Fs.unlinkSync(path);
+		try {
+			js_node_Fs.unlinkSync(this.getFilePath(name));
+		} catch( _g ) {
+			var _g1 = haxe_Exception.caught(_g).unwrap();
+			if(_g1.code != "ENOENT") {
+				throw haxe_Exception.thrown(_g1);
+			}
+		}
+	}
+	,untrack: function(name) {
+		var i = this.cachedFiles.lastIndexOf(name);
+		if(i >= 0) {
+			this.cachedFiles.splice(i,1);
 		}
 	}
 	,getFreeFileName: function(fullName,isReserved) {
@@ -6751,7 +6679,7 @@ server_cache_Cache.prototype = {
 	,getFreeSpace: function() {
 		return this.storageLimit - this.getUsedSpace();
 	}
-	,getUsedSpace: function(addFileSize) {
+	,getUsedSpace: function(addFileSize,sizes) {
 		if(addFileSize == null) {
 			addFileSize = 0;
 		}
@@ -6761,15 +6689,24 @@ server_cache_Cache.prototype = {
 		while(_g_i > -1) {
 			var name = arr[_g_i--];
 			var path = this.getFilePath(name);
-			if(!sys_FileSystem.exists(path)) {
-				HxOverrides.remove(this.cachedFiles,name);
+			var size;
+			try {
+				size = js_node_Fs.statSync(path).size;
+			} catch( _g ) {
+				var _g1 = haxe_Exception.caught(_g).unwrap();
+				if(_g1.code != "ENOENT") {
+					throw haxe_Exception.thrown(_g1);
+				}
+				this.untrack(name);
 				continue;
 			}
-			total += js_node_Fs.statSync(path).size;
+			if(sizes != null) {
+				sizes.h[name] = size;
+			}
+			total += size;
 		}
 		return total;
 	}
-	,__class__: server_cache_Cache
 };
 var server_cache_RawCache = function(main,cache) {
 	this.main = main;
@@ -6778,7 +6715,7 @@ var server_cache_RawCache = function(main,cache) {
 server_cache_RawCache.__name__ = true;
 server_cache_RawCache.prototype = {
 	cacheRawVideo: function(client,url,cb) {
-		var isM3U8 = url.indexOf(".m3u8") != -1;
+		var isM3U8 = url.toLowerCase().indexOf(".m3u8") != -1;
 		var ext = isM3U8 ? "m3u8" : "mp4";
 		var matchName = new EReg("^([^:?#\\\\/\\.]+)\\.(.+)","");
 		var decodedUrl;
@@ -6862,7 +6799,7 @@ server_cache_RawCache.prototype = {
 				canceled = true;
 			});
 		}
-		this.downloadM3u8Playlist(client,url,useProxy,function(playlist,totalSize,segments) {
+		this.downloadM3u8Playlist(client,url,useProxy,function(playlist,totalSize,segments,duration) {
 			if(canceled) {
 				return;
 			}
@@ -6873,6 +6810,9 @@ server_cache_RawCache.prototype = {
 				_gthis.log(clientName,_gthis.cache.notEnoughSpaceErrorText);
 				cb.onError();
 				return;
+			}
+			if(duration > 0 && isFinite(duration) && cb.onMetadata != null) {
+				cb.onMetadata(null,duration);
 			}
 			if(useProxy) {
 				js_node_Fs.writeFileSync("" + _gthis.cache.cacheDir + "/" + outName,playlist);
@@ -6897,7 +6837,7 @@ server_cache_RawCache.prototype = {
 					}
 					segment[0].started = true;
 					activeDownloads += 1;
-					haxe_Log.trace("download segment",{ fileName : "src/server/cache/RawCache.hx", lineNumber : 121, className : "server.cache.RawCache", methodName : "handleM3u8", customParams : [segment[0].i]});
+					haxe_Log.trace("download segment",{ fileName : "src/server/cache/RawCache.hx", lineNumber : 125, className : "server.cache.RawCache", methodName : "handleM3u8", customParams : [segment[0].i]});
 					_gthis.downloadFile(client,segment[0].url,segment[0].name,(function() {
 						return function(downloadedBytes,totalBytes) {
 						};
@@ -6909,7 +6849,7 @@ server_cache_RawCache.prototype = {
 							var progress = downloaded / segments.length;
 							cb.onProgress(progress < 0 ? 0 : progress > 1 ? 1 : progress);
 							if(downloaded == segments.length) {
-								haxe_Log.trace("All " + downloaded + "/" + segments.length + " segments downloaded",{ fileName : "src/server/cache/RawCache.hx", lineNumber : 135, className : "server.cache.RawCache", methodName : "handleM3u8"});
+								haxe_Log.trace("All " + downloaded + "/" + segments.length + " segments downloaded",{ fileName : "src/server/cache/RawCache.hx", lineNumber : 139, className : "server.cache.RawCache", methodName : "handleM3u8"});
 								js_node_Fs.writeFileSync("" + _gthis.cache.cacheDir + "/" + outName,playlist);
 								var _g = 0;
 								while(_g < segments.length) _gthis.cache.add(segments[_g++].name);
@@ -6977,6 +6917,11 @@ server_cache_RawCache.prototype = {
 						return;
 					}
 				}
+				if(res.statusCode < 200 || res.statusCode >= 300) {
+					res.resume();
+					onError("Playlist request failed: HTTP " + res.statusCode);
+					return;
+				}
 				var body = [];
 				res.on("data",function(chunk) {
 					return body.push(chunk);
@@ -6991,6 +6936,7 @@ server_cache_RawCache.prototype = {
 						}
 						var baseUrl = url.substring(0,url.lastIndexOf("/") + 1);
 						var segments = [];
+						var duration = 0.0;
 						var lines = content.split("\n");
 						var _g_current = 0;
 						var _g_array = lines;
@@ -6998,6 +6944,10 @@ server_cache_RawCache.prototype = {
 							var _g_value = _g_array[_g_current++];
 							var lineI = _g_current - 1;
 							var line = StringTools.trim(_g_value);
+							if(StringTools.startsWith(line,"#EXTINF:")) {
+								duration += parseFloat(HxOverrides.substr(line,"#EXTINF:".length,null));
+								continue;
+							}
 							if(line.length == 0) {
 								continue;
 							}
@@ -7018,7 +6968,7 @@ server_cache_RawCache.prototype = {
 							return;
 						}
 						if(useProxy) {
-							onSuccess(lines.join("\n"),0,segments);
+							onSuccess(lines.join("\n"),0,segments,duration);
 							return;
 						}
 						var req = _gthis.request(segments[0].url,{ method : "GET"},function(res) {
@@ -7029,7 +6979,7 @@ server_cache_RawCache.prototype = {
 								onError("Failed to get segment sizes: no content-length");
 								return;
 							}
-							onSuccess(lines.join("\n"),totalSize,segments);
+							onSuccess(lines.join("\n"),totalSize,segments,duration);
 						});
 						req.on("error",function(err) {
 							onError("Request error: failed to get segment sizes");
@@ -7129,7 +7079,6 @@ server_cache_RawCache.prototype = {
 	,log: function(clientName,msg) {
 		this.cache.logByName(clientName,msg);
 	}
-	,__class__: server_cache_RawCache
 };
 var server_cache_YoutubeCache = function(main,cache,ytdlp) {
 	this.main = main;
@@ -7242,8 +7191,11 @@ server_cache_YoutubeCache.prototype = {
 					return -1;
 				}
 			});
+			var audioFormat;
 			var tmp = aformats[0];
-			if(tmp == null) {
+			if(tmp != null) {
+				audioFormat = tmp;
+			} else {
 				_gthis.log(clientName,"Error: format with audio not found");
 				var _g = 0;
 				while(_g < aformats.length) haxe_Log.trace(aformats[_g++],{ fileName : "src/server/cache/YoutubeCache.hx", lineNumber : 86, className : "server.cache.YoutubeCache", methodName : "cacheYoutubeVideo"});
@@ -7270,9 +7222,9 @@ server_cache_YoutubeCache.prototype = {
 				}
 			});
 			var videoFormat;
-			var tmp1 = _gthis.getBestYoutubeVideoFormat(_g);
-			if(tmp1 != null) {
-				videoFormat = tmp1;
+			var tmp = _gthis.getBestYoutubeVideoFormat(_g);
+			if(tmp != null) {
+				videoFormat = tmp;
 			} else {
 				_gthis.log(clientName,"Error: video format not found");
 				var _g1 = 0;
@@ -7280,26 +7232,30 @@ server_cache_YoutubeCache.prototype = {
 				cb.onError();
 				return;
 			}
+			var audioSize = _gthis.formatSize(audioFormat,info.duration);
+			var getTotalFormatsSize = function() {
+				if(videoFormat.format_id == audioFormat.format_id) {
+					return audioSize;
+				}
+				return _gthis.formatSize(videoFormat,info.duration) + audioSize;
+			};
 			var ignoreQualities = [];
 			var _g1 = 0;
 			while(_g1 < 3) {
 				++_g1;
-				var tmp1 = videoFormat.filesize;
-				var tmp2 = tmp.filesize;
-				if(_gthis.cache.removeOlderCache(((tmp1 != null ? tmp1 : 0) + (tmp2 != null ? tmp2 : 0)) * 2 + _gthis.cache.freeSpaceBlock)) {
+				if(_gthis.cache.removeOlderCache(getTotalFormatsSize() * 2 + _gthis.cache.freeSpaceBlock)) {
 					break;
 				}
 				ignoreQualities.push(_gthis.videoFormatResolution(videoFormat));
-				var tmp3 = _gthis.getBestYoutubeVideoFormat(_g,ignoreQualities);
-				if(tmp3 != null) {
-					videoFormat = tmp3;
+				var tmp = _gthis.getBestYoutubeVideoFormat(_g,ignoreQualities);
+				if(tmp != null) {
+					videoFormat = tmp;
 				} else {
 					break;
 				}
 			}
-			var tmp1 = videoFormat.filesize;
-			var tmp2 = tmp.filesize;
-			var hasSpace = _gthis.cache.removeOlderCache(((tmp1 != null ? tmp1 : 0) + (tmp2 != null ? tmp2 : 0)) * 2 + _gthis.cache.freeSpaceBlock);
+			var contentLength = getTotalFormatsSize() * 2;
+			var hasSpace = _gthis.cache.removeOlderCache(contentLength + _gthis.cache.freeSpaceBlock);
 			if(!hasSpace) {
 				_gthis.ytdlp.cleanInputFiles(inVideoName);
 				cb.onError();
@@ -7308,18 +7264,13 @@ server_cache_YoutubeCache.prototype = {
 			if(!hasSpace) {
 				return;
 			}
-			var isMuxed = videoFormat.format_id == tmp.format_id;
-			var formatIds = isMuxed ? videoFormat.format_id : "" + videoFormat.format_id + "+" + tmp.format_id;
-			var tmp1 = videoFormat.filesize;
-			var tmp2 = tmp.filesize;
-			var a = (tmp1 != null ? tmp1 : 0) + (tmp2 != null ? tmp2 : 0);
+			var isMuxed = videoFormat.format_id == audioFormat.format_id;
+			var formatIds = isMuxed ? videoFormat.format_id : "" + videoFormat.format_id + "+" + audioFormat.format_id;
+			var a = getTotalFormatsSize();
 			var totalSize = a < 10 ? 10 : a;
-			var tmp1 = videoFormat.filesize;
-			var a = tmp1 != null ? tmp1 : 0;
+			var a = _gthis.formatSize(videoFormat,info.duration);
 			var videoSizeRatio = (a < 8 ? 8 : a) / totalSize;
-			var tmp1 = tmp.filesize;
-			var a = tmp1 != null ? tmp1 : 0;
-			var audioSizeRatio = (a < 2 ? 2 : a) / totalSize;
+			var audioSizeRatio = (audioSize < 2 ? 2 : audioSize) / totalSize;
 			if(isMuxed) {
 				videoSizeRatio = 1;
 				audioSizeRatio = 0;
@@ -7436,16 +7387,56 @@ server_cache_YoutubeCache.prototype = {
 			return "" + resolution + "p";
 		}
 	}
+	,formatSize: function(format,duration) {
+		if(format.filesize > 0) {
+			return format.filesize;
+		}
+		var tmp = format.filesize_approx;
+		var size = tmp != null ? tmp : 0;
+		if(size <= 0 && duration > 0) {
+			size = (format.tbr > 0 ? format.tbr : this.estimateBitrate(format)) * 1000 / 8 * duration;
+		}
+		return Math.ceil(size + size / 10);
+	}
+	,estimateBitrate: function(format) {
+		var audio = format.acodec == "none" ? 0 : 384;
+		if(format.vcodec == "none") {
+			return audio;
+		}
+		var highFps;
+		if(!(format.fps > 30)) {
+			var tmp = format.format_note;
+			highFps = (tmp != null ? StringTools.endsWith(tmp,"p60") : null) == true;
+		} else {
+			highFps = true;
+		}
+		var _g = this.videoFormatResolution(format);
+		return (_g <= 144 ? 300 : _g <= 240 ? 600 : _g <= 360 ? highFps ? 1500 : 1000 : _g <= 480 ? highFps ? 4000 : 2500 : _g <= 720 ? highFps ? 7500 : 5000 : highFps ? 12000 : 8000) + audio;
+	}
 	,log: function(clientName,msg) {
 		this.cache.logByName(clientName,msg);
 	}
-	,__class__: server_cache_YoutubeCache
 };
 var server_cache_YtdlpCache = function(main,cache) {
 	this.main = main;
 	this.cache = cache;
 };
 server_cache_YtdlpCache.__name__ = true;
+server_cache_YtdlpCache.validateUrl = function(url) {
+	var parsed;
+	try {
+		parsed = new js_node_url_URL(StringTools.trim(url));
+	} catch( _g ) {
+		return null;
+	}
+	if(parsed.protocol != "http:" && parsed.protocol != "https:") {
+		return null;
+	}
+	if(server_HttpProxy.isPrivateHost(parsed.hostname)) {
+		return null;
+	}
+	return parsed.href;
+};
 server_cache_YtdlpCache.prototype = {
 	checkYtDeps: function() {
 		try {
@@ -7458,9 +7449,9 @@ server_cache_YtdlpCache.prototype = {
 	}
 	,checkUpdate: function() {
 		this.ytDlp.execAsync("",{ updateTo : this.main.config.ytDlp.channel, onData : function(d) {
-			haxe_Log.trace(d,{ fileName : "src/server/cache/YtdlpCache.hx", lineNumber : 43, className : "server.cache.YtdlpCache", methodName : "checkUpdate"});
+			haxe_Log.trace(d,{ fileName : "src/server/cache/YtdlpCache.hx", lineNumber : 45, className : "server.cache.YtdlpCache", methodName : "checkUpdate"});
 		}}).catch(function(e) {
-			haxe_Log.trace(e,{ fileName : "src/server/cache/YtdlpCache.hx", lineNumber : 46, className : "server.cache.YtdlpCache", methodName : "checkUpdate"});
+			haxe_Log.trace(e,{ fileName : "src/server/cache/YtdlpCache.hx", lineNumber : 48, className : "server.cache.YtdlpCache", methodName : "checkUpdate"});
 		});
 	}
 	,cleanInputFiles: function(prefix) {
@@ -7482,7 +7473,11 @@ server_cache_YtdlpCache.prototype = {
 		if(useCookies == null) {
 			useCookies = false;
 		}
-		return this.ytDlp.getInfoAsync(url,{ cookies : useCookies ? this.getCookiesPathOrNull() : null, additionalOptions : this.ytExtraOptions()});
+		var tmp = server_cache_YtdlpCache.validateUrl(url);
+		if(tmp == null) {
+			return Promise.reject("Blocked or invalid URL: " + url);
+		}
+		return this.ytDlp.getInfoAsync(tmp,{ useExtractors : ["default","-generic"], cookies : useCookies ? this.getCookiesPathOrNull() : null, additionalOptions : this.ytExtraOptions()});
 	}
 	,getCookiesPathOrNull: function() {
 		var cookiesPath = "" + this.main.userDir + "/cookies.txt";
@@ -7496,7 +7491,14 @@ server_cache_YtdlpCache.prototype = {
 		return ["--no-js-runtimes","--js-runtimes",this.main.config.ytDlp.jsRuntime];
 	}
 	,checkUrlSupported: function(url,callback) {
-		var $process = this.ytDlp.exec(url,{ useExtractors : ["default","-generic"], simulate : true, quiet : true, socketTimeout : 5, extractorRetries : 0});
+		var tmp = server_cache_YtdlpCache.validateUrl(url);
+		if(tmp != null) {
+			url = tmp;
+		} else {
+			callback(false);
+			return null;
+		}
+		var $process = this.ytDlp.exec(tmp,{ useExtractors : ["default","-generic"], simulate : true, quiet : true, socketTimeout : 5, extractorRetries : 0});
 		var done = false;
 		$process.on("close",function(code,_signal) {
 			if(!done) {
@@ -7513,7 +7515,12 @@ server_cache_YtdlpCache.prototype = {
 		return $process;
 	}
 	,download: function(url,options,handlers) {
-		var $process = this.ytDlp.exec(url,options);
+		var tmp = server_cache_YtdlpCache.validateUrl(url);
+		if(tmp == null) {
+			handlers.onError("Blocked or invalid URL: " + url);
+			return null;
+		}
+		var $process = this.ytDlp.exec(tmp,options);
 		var stderr = "";
 		var done = false;
 		$process.stderr.on("data",function(d) {
@@ -7546,8 +7553,15 @@ server_cache_YtdlpCache.prototype = {
 	,cacheVideo: function(client,url,cb) {
 		var _gthis = this;
 		var clientName = client.name;
+		var tmp = server_cache_YtdlpCache.validateUrl(url);
+		if(tmp != null) {
+			url = tmp;
+		} else {
+			this.log(clientName,"Blocked or invalid URL: " + url);
+			return;
+		}
 		var outName = this.deriveOutName(url);
-		haxe_Log.trace("Caching " + url + " to " + outName + "...",{ fileName : "src/server/cache/YtdlpCache.hx", lineNumber : 128, className : "server.cache.YtdlpCache", methodName : "cacheVideo"});
+		haxe_Log.trace("Caching " + url + " to " + outName + "...",{ fileName : "src/server/cache/YtdlpCache.hx", lineNumber : 151, className : "server.cache.YtdlpCache", methodName : "cacheVideo"});
 		var cb1 = cb;
 		var tmp = this.cache.getFileUrl(outName);
 		cb1.onResolved(tmp);
@@ -7578,7 +7592,7 @@ server_cache_YtdlpCache.prototype = {
 				_gthis.log(clientName,_gthis.cache.notEnoughSpaceErrorText);
 				return;
 			}
-			$process = _gthis.download(url,{ output : "" + _gthis.cache.cacheDir + "/" + inName, remuxVideo : "mp4", additionalOptions : _gthis.ytExtraOptions(), cookies : useCookies ? _gthis.getCookiesPathOrNull() : null, forceIpv4 : true, socketTimeout : 5, extractorRetries : 0},{ onProgress : function(p) {
+			$process = _gthis.download(url,{ output : "" + _gthis.cache.cacheDir + "/" + inName, remuxVideo : "mp4", useExtractors : ["default","-generic"], additionalOptions : _gthis.ytExtraOptions(), cookies : useCookies ? _gthis.getCookiesPathOrNull() : null, forceIpv4 : true, socketTimeout : 5, extractorRetries : 0},{ onProgress : function(p) {
 				if(canceled) {
 					return;
 				}
@@ -7653,15 +7667,17 @@ server_cache_YtdlpCache.prototype = {
 		return this.cache.getFreeFileName("" + last + ".mp4");
 	}
 	,estimateSize: function(info) {
-		var d = info;
-		var tmp = d.filesize_approx;
-		var tmp1 = tmp != null ? tmp : d.filesize;
-		return (tmp1 != null ? tmp1 : 0) | 0;
+		var tmp = info.filesize_approx;
+		var tmp1 = tmp != null ? tmp : info.filesize;
+		if(tmp1 != null) {
+			return tmp1;
+		} else {
+			return 0;
+		}
 	}
 	,log: function(clientName,msg) {
 		this.cache.logByName(clientName,msg);
 	}
-	,__class__: server_cache_YtdlpCache
 };
 var sys_FileSystem = function() { };
 sys_FileSystem.__name__ = true;
@@ -7791,17 +7807,9 @@ if(typeof(performance) != "undefined" ? typeof(performance.now) == "function" : 
 	HxOverrides.now = performance.now.bind(performance);
 }
 if( String.fromCodePoint == null ) String.fromCodePoint = function(c) { return c < 0x10000 ? String.fromCharCode(c) : String.fromCharCode((c>>10)+0xD7C0)+String.fromCharCode((c&0x3FF)+0xDC00); }
-Object.defineProperty(String.prototype,"__class__",{ value : String, enumerable : false, writable : true});
 String.__name__ = true;
 Array.__name__ = true;
-Date.prototype.__class__ = Date;
 Date.__name__ = "Date";
-var Int = { };
-var Dynamic = { };
-var Float = Number;
-var Bool = Boolean;
-var Class = { };
-var Enum = { };
 js_Boot.__toStr = ({ }).toString;
 DateTools.DAY_SHORT_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 DateTools.DAY_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -7809,6 +7817,7 @@ DateTools.MONTH_SHORT_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","
 DateTools.MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 Lang.langs = new haxe_ds_StringMap();
 Lang.ids = ["en","ru"];
+khm_json_JsonReader.POW10 = [1.0,1e1,1e2,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10,1e11,1e12,1e13,1e14,1e15,1e16,1e17,1e18,1e19,1e20,1e21,1e22];
 server_HttpProxy.REQUEST_HEADERS = ["range","if-range","if-modified-since","if-none-match","accept"];
 server_HttpProxy.RESPONSE_HEADERS = ["content-length","content-range","accept-ranges","content-encoding","etag","last-modified"];
 server_HttpProxy.matchPrivateIpv4 = new EReg("^(0|10|127|169\\.254|192\\.168|172\\.(1[6-9]|2\\d|3[01])|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])|192\\.0\\.[02]|198\\.(1[89]|51\\.100)|203\\.0\\.113|2(2[4-9]|[34]\\d|5[0-5]))(\\.\\d+){1,3}$","");
