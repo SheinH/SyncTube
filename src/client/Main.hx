@@ -20,6 +20,8 @@ import js.html.Event;
 import js.html.InputElement;
 import js.html.KeyboardEvent;
 import js.html.MouseEvent;
+import js.html.Node;
+import js.html.TemplateElement;
 import js.html.TransitionEvent;
 import js.html.URL;
 import js.html.VideoElement;
@@ -1140,12 +1142,8 @@ class Main {
 
 		final textDiv = document.createDivElement();
 		textDiv.className = "text";
-		text = text.htmlEscape();
-
-		for (filter in filters) {
-			text = filter.regex.replace(text, filter.replace);
-		}
-		textDiv.innerHTML = text;
+		textDiv.textContent = text;
+		applyFilters(textDiv);
 		final inChatEnd = isInChatEnd();
 
 		if (inChatEnd) { // scroll chat to end after images loaded
@@ -1175,6 +1173,24 @@ class Main {
 		}
 		if (onBlinkTab == null) blinkTabWithTitle('*${Lang.get("chat")}*');
 		if (name != personal.name) Buttons.onNewChatMessage();
+	}
+
+	function applyFilters(el:Element):Void {
+		var template:Null<TemplateElement> = null;
+		for (filter in filters) {
+			// filter only plain text, leaving generated elements intact
+			var i = el.childNodes.length;
+			while (i-- > 0) {
+				final node = el.childNodes[i];
+				if (node.nodeType != Node.TEXT_NODE) continue;
+				final escaped = node.textContent.htmlEscape(true);
+				final html = filter.regex.replace(escaped, filter.replace);
+				if (html == escaped) continue;
+				template ??= cast document.createElement("template");
+				template.innerHTML = html;
+				el.replaceChild(template.content, node);
+			}
+		}
 	}
 
 	function getFirstMessageDiv():Null<Element> {
